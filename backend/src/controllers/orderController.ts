@@ -117,6 +117,15 @@ export const orderController = {
     }
   },
 
+  async searchByLastName(req: { body: { eventId: string; lastName: string } }, res: Response, next: NextFunction) {
+    try {
+      const orders = await orderService.searchByLastName(req.body.eventId, req.body.lastName);
+      res.json(orders);
+    } catch (err) {
+      next(err);
+    }
+  },
+
   async updateStatus(
     req: AuthRequest & { params: { id: string }; body: { status: StatusCode } },
     res: Response,

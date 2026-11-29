@@ -3,6 +3,7 @@ import { AppError } from '../middleware/errorHandler';
 
 const mockFindByEvent = vi.fn();
 const mockFindByOrderNumber = vi.fn();
+const mockFindByCustomerLastName = vi.fn();
 const mockGetActive = vi.fn();
 const mockFindLatestByResources = vi.fn();
 const mockFindByResource = vi.fn();
@@ -22,6 +23,7 @@ vi.mock('../repositories', () => ({
     delete: (...args: unknown[]) => mockDeleteOrder(...args),
     findByEvent: (...args: unknown[]) => mockFindByEvent(...args),
     findByOrderNumber: (...args: unknown[]) => mockFindByOrderNumber(...args),
+    findByCustomerLastName: (...args: unknown[]) => mockFindByCustomerLastName(...args),
     create: (...args: unknown[]) => mockCreateOrder(...args),
     getNextOrderNumber: (...args: unknown[]) => mockGetNextOrderNumber(...args),
   },
@@ -399,5 +401,42 @@ describe('orderService.lookupByNumber (Staff-Abholung)', () => {
     mockFindByOrderNumber.mockResolvedValue(null);
 
     await expect(orderService.lookupByNumber('event-1', 7)).rejects.toMatchObject({ statusCode: 404 });
+  });
+});
+
+describe('orderService.searchByLastName (Staff-Abholung)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetActive.mockResolvedValue({ id: 'event-1', date: eventDate });
+    mockFindByResource.mockResolvedValue(null);
+  });
+
+  it('liefert alle Bestellungen zum Nachnamen, damit das Personal die richtige auswählt', async () => {
+    mockFindByCustomerLastName.mockResolvedValue([
+      buildOrder({
+        id: 'order-1',
+        orderNumber: 12,
+        source: 'ONLINE',
+        customer: { firstName: 'Max', lastName: 'Mustermann', email: null, phone: null },
+      }),
+      buildOrder({
+        id: 'order-2',
+        orderNumber: 27,
+        source: 'ONLINE',
+        customer: { firstName: 'Erika', lastName: 'Mustermann', email: null, phone: null },
+      }),
+    ]);
+
+    const result = await orderService.searchByLastName('event-1', '  muster ');
+
+    expect(mockFindByCustomerLastName).toHaveBeenCalledWith('event-1', expect.any(Date), 'muster', 25);
+    expect(result.map((o) => o.orderNumber)).toEqual([12, 27]);
+    expect(result[1].customer?.firstName).toBe('Erika');
+  });
+
+  it('liefert eine leere Liste, wenn kein Nachname passt', async () => {
+    mockFindByCustomerLastName.mockResolvedValue([]);
+
+    await expect(orderService.searchByLastName('event-1', 'Unbekannt')).resolves.toEqual([]);
   });
 });

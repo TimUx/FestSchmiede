@@ -600,6 +600,16 @@ function mockApi(pathname: string, method: string, body?: string, searchParams?:
   if (pathname.includes('/orders/lookup') && method === 'POST') {
     return mockOrders[2];
   }
+  if (pathname === '/api/staff/orders/search' && method === 'POST') {
+    return [
+      mockOrders[2],
+      {
+        ...mockOrders[1],
+        createdAt: '2026-07-08T12:45:00.000Z',
+        customer: { ...mockOrderBase.customer, firstName: 'Erika' },
+      },
+    ];
+  }
   if (pathname.match(/\/staff\/events\/[^/]+\/orders$/) && method === 'GET') return mockOrders;
   if (pathname === '/api/admin/users' && method === 'GET') return mockUsers;
   if (pathname === '/api/admin/permissions') {
@@ -959,9 +969,9 @@ async function main() {
       url: '/service/abholung',
       auth: true,
       prepare: async (page) => {
-        await page.getByLabel('Abholnummer').fill('43');
-        await page.getByLabel('Nachname').fill('Mustermann');
-        await page.getByRole('button', { name: 'Suchen' }).click();
+        await page.getByLabel('Abholnummer oder Nachname').fill('Mustermann');
+        await page.getByRole('button', { name: 'Nachname suchen' }).click();
+        await page.getByRole('button', { name: 'Bestellung 043 auswählen' }).click();
         await page.waitForSelector('text=Steak', { timeout: 10000 });
       },
     },

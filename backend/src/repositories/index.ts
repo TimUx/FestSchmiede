@@ -455,6 +455,24 @@ export const orderRepository = {
       },
     }),
 
+  /** Bestellungen eines Tages, deren Kunden-Nachname mit `lastName` beginnt (ohne Stornos). */
+  findByCustomerLastName: (eventId: string, orderDate: Date, lastName: string, limit: number) =>
+    prisma.order.findMany({
+      where: tenantWhere({
+        eventId,
+        orderDate,
+        status: { not: StatusCode.CANCELLED },
+        customer: { lastName: { startsWith: lastName, mode: Prisma.QueryMode.insensitive } },
+      }),
+      include: {
+        customer: true,
+        event: true,
+        items: { include: { foodItem: true } },
+      },
+      orderBy: { orderNumber: 'asc' },
+      take: limit,
+    }),
+
   findReadyOrders: (eventId: string) =>
     prisma.order.findMany({
       where: tenantWhere({ eventId, status: StatusCode.READY }),

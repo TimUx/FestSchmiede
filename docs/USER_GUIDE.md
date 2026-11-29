@@ -68,7 +68,7 @@ bei mehr als zehn Artikeln hilft eine Suche beim Eingrenzen.
 | Dashboard | Alle | Übersicht, Statistiken, Schnellzugriff Abholung/Bestellung |
 | Bestellungen | Alle | Alle Bestellungen einsehen |
 | Küche | Küchenteam | Bestellungen bearbeiten |
-| Abholung | Ausgabe | Abholung per Nummer bestätigen |
+| Abholung | Ausgabe | Abholung per Nummer oder Nachname bestätigen |
 | Abholboard | Küche / Ausgabe | Monitor mit fertigen Abholnummern öffnen (`/abholboard`) |
 | Bestellung | Vor Ort | Neue Bestellung aufgeben |
 | Verfügbarkeit | Küche / Verwaltung | Speisen & Getränke als ausverkauft markieren |
@@ -112,11 +112,12 @@ Hier bestätigen Sie, dass ein Kunde seine Bestellung abgeholt hat.
 ### Ablauf
 
 1. **Veranstaltung wählen** (Dropdown — vorausgewählt: heutiges Veranstaltungsdatum, falls eindeutig)
-2. Kunde nennt seine **Abholnummer** (z. B. „043")
-3. Nummer eingeben und suchen
-4. Bestellung wird angezeigt: Gerichte, Gesamtpreis, Status
-5. Wenn Status **Fertig**: **Abholung bestätigen** tippen
-6. Status wechselt zu *Abgeholt*, Nummer verschwindet vom Abholboard
+2. Kunde nennt seine **Abholnummer** (z. B. „043") oder seinen **Nachnamen**
+3. Nummer oder Nachname eingeben und hinzufügen (beim Nachnamen genügt der Anfang, mindestens 2 Buchstaben)
+4. Gibt es zum Nachnamen **mehrere Bestellungen**, erscheint eine Auswahlliste mit Abholnummer, Vor- und Nachname, Uhrzeit, Status und Positionen – die richtige Bestellung antippen
+5. Bestellung wird angezeigt: Gerichte, Gesamtpreis, Status, Kundenname zur Kontrolle
+6. Wenn Status **Fertig**: **Abholung bestätigen** tippen
+7. Status wechselt zu *Abgeholt*, Nummer verschwindet vom Abholboard
 
 > **Wichtig:** Abholnummern gelten **pro Veranstaltungstag**. Bei mehreren parallelen Veranstaltungen immer die richtige Veranstaltung im Dropdown wählen.
 

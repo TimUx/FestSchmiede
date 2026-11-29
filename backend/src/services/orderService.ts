@@ -279,6 +279,9 @@ async function buildOrderItems(
   return { orderItems, totalPrice };
 }
 
+/** Höchstzahl der Treffer bei der Nachnamen-Suche an der Abholung. */
+const STAFF_NAME_SEARCH_LIMIT = 25;
+
 export const orderService = {
   mapOrder,
 
@@ -398,6 +401,23 @@ export const orderService = {
     const order = await orderRepository.findByOrderNumber(event.id, orderDate, orderNumber);
     if (!order) throw new AppError(404, `Bestellung ${formatOrderNumber(orderNumber)} nicht gefunden`);
     return mapOrderWithCancellation(order as OrderWithRelations);
+  },
+
+  /**
+   * Staff-Suche für die Abholung per Nachname (Präfix, ohne Groß-/Kleinschreibung).
+   * Liefert alle passenden, nicht stornierten Bestellungen des Veranstaltungstags;
+   * bei mehreren Treffern wählt das Personal die richtige Bestellung aus.
+   */
+  async searchByLastName(eventId: string, lastName: string) {
+    const event = await eventService.getStaffPickupEvent(eventId);
+    const orderDate = getEventOrderDate(event.date);
+    const orders = await orderRepository.findByCustomerLastName(
+      event.id,
+      orderDate,
+      lastName.trim(),
+      STAFF_NAME_SEARCH_LIMIT
+    );
+    return Promise.all(orders.map((order) => mapOrderWithCancellation(order as OrderWithRelations)));
   },
 
   async createOnlineOrder(data: {

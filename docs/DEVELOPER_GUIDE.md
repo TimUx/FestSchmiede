@@ -362,7 +362,8 @@ Vollständige Modul-API: siehe [ADR-003](architecture/003-module-system.md) und 
 | GET | `/staff/food-items` | Speisen & Getränke-Katalog |
 | PUT | `/staff/events/:id/food-item-assignments` | Speisen-Zuordnung |
 | POST | `/staff/orders/cashier` | Body: `eventId`, `items`, … |
-| POST | `/staff/orders/lookup` | Body: `eventId`, `orderNumber`, optional `lastName` |
+| POST | `/staff/orders/lookup` | Body: `eventId`, `orderNumber` (`lastName` wird akzeptiert, aber ignoriert) |
+| POST | `/staff/orders/search` | Abholung per Nachname: Body `eventId`, `lastName` (min. 2 Zeichen, Präfix, ohne Groß-/Kleinschreibung); liefert alle nicht stornierten Bestellungen des Tages (max. 25) |
 | PATCH | `/staff/orders/:id/status` | ADMIN, STAFF |
 | DELETE | `/staff/orders/:id` | Nur Mandanten-ADMIN; endgültige Löschung, Zahlungsnachweise bleiben erhalten |
 | PUT | `/staff/club` | ADMIN |

@@ -13,8 +13,10 @@ import {
   IconButton,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
+import SearchIcon from '@mui/icons-material/Search';
 import CloseIcon from '@mui/icons-material/Close';
 import DoneAllIcon from '@mui/icons-material/DoneAll';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import PersonIcon from '@mui/icons-material/Person';
 import { StaffLayout } from '@/components/StaffLayout';
 import { StaffKioskActions } from '@/components/StaffKioskActions';
@@ -36,6 +38,18 @@ function parseOrderNumbers(input: string): number[] {
   return Array.from(new Set(numbers));
 }
 
+/** Enthält die Eingabe Buchstaben, wird nach dem Nachnamen gesucht, sonst nach Abholnummern. */
+function isNameQuery(input: string): boolean {
+  return /\p{L}/u.test(input);
+}
+
+function formatOrderTime(order: Order): string {
+  if (!order.createdAt) return '';
+  const date = new Date(order.createdAt);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+}
+
 function customerName(order: Order): string {
   if (!order.customer) return '';
   return [order.customer.firstName, order.customer.lastName].filter(Boolean).join(' ').trim();
@@ -47,6 +61,8 @@ export function AbholungPage() {
   const [orderNumber, setOrderNumber] = useState('');
   const [orders, setOrders] = useState<Order[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
+  /** Treffer der Nachnamen-Suche, aus denen die richtige Bestellung gewählt wird. */
+  const [candidates, setCandidates] = useState<{ query: string; orders: Order[] } | null>(null);
   const [loading, setLoading] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [done, setDone] = useState(false);
@@ -64,6 +80,7 @@ export function AbholungPage() {
     setOrderNumber('');
     setOrders([]);
     setErrors([]);
+    setCandidates(null);
     setDone(false);
   };
 
@@ -89,11 +106,51 @@ export function AbholungPage() {
     startNewListIfDone();
     setOrderNumber(value);
   };
+  const searchByName = isNameQuery(orderNumber);
+  const canSubmit = searchByName
+    ? orderNumber.trim().length >= 2
+    : parseOrderNumbers(orderNumber).length > 0;
   const readyOrders = orders.filter((o) => o.status === 'READY');
   const total = orders.reduce((sum, o) => sum + o.totalPrice, 0);
 
+  const addOrders = (found: Order[]) => {
+    setOrders((prev) => [...prev, ...found.filter((o) => !prev.some((p) => p.id === o.id))]);
+  };
+
+  const handleNameSearch = async (query: string) => {
+    if (!token) return;
+    startNewListIfDone();
+    setLoading(true);
+    setErrors([]);
+    setCandidates(null);
+    try {
+      const found = await api.searchOrdersByLastName(token, selectedEventId, query);
+      if (found.length === 0) {
+        setErrors([`Keine Bestellung zum Nachnamen „${query}“ gefunden`]);
+      } else if (found.length === 1) {
+        addOrders(found);
+      } else {
+        setCandidates({ query, orders: found });
+      }
+      setOrderNumber('');
+    } catch (err) {
+      setErrors([err instanceof Error ? err.message : 'Suche fehlgeschlagen']);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const selectCandidate = (order: Order) => {
+    addOrders([order]);
+    setCandidates(null);
+  };
+
   const handleAdd = async () => {
-    if (!token || !pickupReady || busy) return;
+    if (!token || !pickupReady || busy || !canSubmit) return;
+    if (searchByName) {
+      await handleNameSearch(orderNumber.trim());
+      return;
+    }
     const numbers = parseOrderNumbers(orderNumber);
     if (numbers.length === 0) return;
 
@@ -102,6 +159,7 @@ export function AbholungPage() {
     const toFetch = numbers.filter((n) => !known.some((o) => o.orderNumber === n));
     setLoading(true);
     setErrors([]);
+    setCandidates(null);
     const results = await Promise.allSettled(
       toFetch.map((n) => api.lookupOrderByNumber(token, selectedEventId, n))
     );
@@ -115,7 +173,7 @@ export function AbholungPage() {
         failed.push(`Nr. ${toFetch[i]}: ${reason}`);
       }
     });
-    setOrders((prev) => [...prev, ...found.filter((o) => !prev.some((p) => p.id === o.id))]);
+    addOrders(found);
     setErrors(failed);
     setOrderNumber('');
     setLoading(false);
@@ -184,9 +242,8 @@ export function AbholungPage() {
           mb: 2,
           fontSize: '1.1rem'
         }}>
-        Eine oder mehrere Abholnummern eingeben und hinzufügen – z.&nbsp;B. wenn eine Person mehrere
-        Bestellungen abholt oder für andere mitbezahlt hat. Bei Online-Bestellungen den angezeigten
-        Namen kontrollieren. Die Veranstaltung wählen Sie oben im Kopfbereich.
+        Abholnummer oder Nachnamen eingeben. Bei mehreren Treffern zum Namen die richtige Bestellung
+        auswählen und den angezeigten Namen kontrollieren.
       </Typography>
 
       {!selectedEventId && !eventsLoading && (
@@ -208,26 +265,39 @@ export function AbholungPage() {
             alignItems: "stretch"
           }}>
             <TextField
-              label="Abholnummer"
+              label="Abholnummer oder Nachname"
               value={orderNumber}
               onChange={(e) => handleNumberChange(e.target.value)}
-              placeholder="z.B. 042"
+              placeholder="z.B. 042 oder Müller"
               fullWidth
               autoFocus
               disabled={!pickupReady}
               onKeyDown={(e) => e.key === 'Enter' && void handleAdd()}
-              helperText="Mehrere Nummern nacheinander hinzufügen oder mit Komma trennen"
+              helperText={
+                <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
+                  <InfoOutlinedIcon sx={{ fontSize: 16 }} />
+                  {searchByName
+                    ? 'Nachname: Anfang genügt, ab 2 Buchstaben'
+                    : 'Mehrere nacheinander möglich, Nummern auch mit Komma'}
+                </Box>
+              }
               sx={touchFieldSx}
-              slotProps={{ htmlInput: { style: { fontSize: '1.75rem', textAlign: 'center', fontWeight: 700 }, inputMode: 'numeric' } }}
+              slotProps={{ htmlInput: { style: { fontSize: '1.75rem', textAlign: 'center', fontWeight: 700 }, inputMode: 'text', autoComplete: 'off' } }}
             />
             <Button
               variant="contained"
               onClick={() => void handleAdd()}
-              disabled={busy || !pickupReady || parseOrderNumbers(orderNumber).length === 0}
-              aria-label="Nummer hinzufügen"
+              disabled={busy || !pickupReady || !canSubmit}
+              aria-label={searchByName ? 'Nachname suchen' : 'Nummer hinzufügen'}
               sx={{ ...touchIconButtonSx, minWidth: 72, minHeight: 72, width: 72, height: 72, flexShrink: 0 }}
             >
-              {loading ? <CircularProgress size={28} color="inherit" /> : <AddIcon sx={{ fontSize: 36 }} />}
+              {loading ? (
+                <CircularProgress size={28} color="inherit" />
+              ) : searchByName ? (
+                <SearchIcon sx={{ fontSize: 36 }} />
+              ) : (
+                <AddIcon sx={{ fontSize: 36 }} />
+              )}
             </Button>
           </Stack>
           <Numpad value={orderNumber} onChange={handleNumberChange} />
@@ -237,6 +307,74 @@ export function AbholungPage() {
       {errors.map((message) => (
         <Alert key={message} severity="error" sx={{ mb: 2, fontSize: '1.05rem', maxWidth: 640 }}>{message}</Alert>
       ))}
+
+      {candidates && (
+        <Paper
+          component="section"
+          aria-label="Bestellung auswählen"
+          sx={{ p: { xs: 2, sm: 3 }, mb: 3, maxWidth: 640, border: 2, borderColor: 'warning.main' }}
+        >
+          <Typography variant="h6" sx={{ fontWeight: 800, mb: 0.5 }}>
+            {candidates.orders.length} Bestellungen zum Nachnamen „{candidates.query}“
+          </Typography>
+          <Typography variant="body1" sx={{ color: 'text.secondary', mb: 2 }}>
+            Bitte die richtige Bestellung auswählen – Vorname, Uhrzeit und Positionen helfen bei der Zuordnung.
+          </Typography>
+          <Stack spacing={1.5}>
+            {candidates.orders.map((order) => {
+              const alreadyAdded = orders.some((o) => o.id === order.id);
+              const time = formatOrderTime(order);
+              const itemSummary = order.items.map((item) => `${item.quantity}× ${item.name}`).join(', ');
+              return (
+                <Button
+                  key={order.id}
+                  variant="outlined"
+                  onClick={() => selectCandidate(order)}
+                  disabled={busy || alreadyAdded}
+                  aria-label={`Bestellung ${order.displayNumber} auswählen`}
+                  sx={{
+                    justifyContent: 'flex-start',
+                    textAlign: 'left',
+                    textTransform: 'none',
+                    gap: 2,
+                    p: 2,
+                    minHeight: 72,
+                  }}
+                >
+                  <Typography
+                    component="span"
+                    color="primary"
+                    sx={{ fontWeight: 900, fontSize: '2rem', lineHeight: 1, minWidth: 72, textAlign: 'center' }}
+                  >
+                    {order.displayNumber}
+                  </Typography>
+                  <Box component="span" sx={{ flex: 1, minWidth: 0 }}>
+                    <Typography component="span" variant="h6" sx={{ display: 'block', fontWeight: 700, color: 'text.primary' }}>
+                      {customerName(order) || 'Ohne Namen'}
+                    </Typography>
+                    <Typography component="span" variant="body2" sx={{ display: 'block', color: 'text.secondary' }}>
+                      {[time && `${time} Uhr`, order.statusLabel, formatPrice(order.totalPrice)].filter(Boolean).join(' · ')}
+                    </Typography>
+                    {itemSummary && (
+                      <Typography component="span" variant="body2" sx={{ display: 'block', color: 'text.secondary' }} noWrap>
+                        {itemSummary}
+                      </Typography>
+                    )}
+                    {alreadyAdded && (
+                      <Typography component="span" variant="body2" sx={{ display: 'block', color: 'success.main', fontWeight: 600 }}>
+                        Bereits in der Liste
+                      </Typography>
+                    )}
+                  </Box>
+                </Button>
+              );
+            })}
+          </Stack>
+          <Button variant="text" fullWidth onClick={() => setCandidates(null)} sx={{ mt: 1.5, minHeight: 48 }}>
+            Auswahl abbrechen
+          </Button>
+        </Paper>
+      )}
 
       {orders.length > 0 && (
         <Stack spacing={2} sx={{ maxWidth: 640 }}>
