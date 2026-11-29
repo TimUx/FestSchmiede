@@ -16,6 +16,7 @@ import AddIcon from '@mui/icons-material/Add';
 import SearchIcon from '@mui/icons-material/Search';
 import CloseIcon from '@mui/icons-material/Close';
 import DoneAllIcon from '@mui/icons-material/DoneAll';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import PersonIcon from '@mui/icons-material/Person';
 import { StaffLayout } from '@/components/StaffLayout';
 import { StaffKioskActions } from '@/components/StaffKioskActions';
@@ -241,10 +242,8 @@ export function AbholungPage() {
           mb: 2,
           fontSize: '1.1rem'
         }}>
-        Abholnummer oder Nachnamen eingeben und hinzufügen. Mehrere Bestellungen lassen sich
-        nacheinander erfassen – z.&nbsp;B. wenn eine Person mehrere Bestellungen abholt oder für andere
-        mitbezahlt hat. Gibt es zum Nachnamen mehrere Bestellungen, die richtige auswählen. Bei
-        Online-Bestellungen den angezeigten Namen kontrollieren. Die Veranstaltung wählen Sie oben im Kopfbereich.
+        Abholnummer oder Nachnamen eingeben. Bei mehreren Treffern zum Namen die richtige Bestellung
+        auswählen und den angezeigten Namen kontrollieren.
       </Typography>
 
       {!selectedEventId && !eventsLoading && (
@@ -275,9 +274,12 @@ export function AbholungPage() {
               disabled={!pickupReady}
               onKeyDown={(e) => e.key === 'Enter' && void handleAdd()}
               helperText={
-                searchByName
-                  ? 'Suche nach Nachname (mindestens 2 Buchstaben, Anfang genügt)'
-                  : 'Mehrere Nummern nacheinander hinzufügen oder mit Komma trennen'
+                <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
+                  <InfoOutlinedIcon sx={{ fontSize: 16 }} />
+                  {searchByName
+                    ? 'Nachname: Anfang genügt, ab 2 Buchstaben'
+                    : 'Mehrere nacheinander möglich, Nummern auch mit Komma'}
+                </Box>
               }
               sx={touchFieldSx}
               slotProps={{ htmlInput: { style: { fontSize: '1.75rem', textAlign: 'center', fontWeight: 700 }, inputMode: 'text', autoComplete: 'off' } }}
