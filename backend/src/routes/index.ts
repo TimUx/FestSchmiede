@@ -38,6 +38,7 @@ import {
   updateOrderItemsSchema,
   lookupOrderSchema,
   lookupByNumberSchema,
+  searchByLastNameSchema,
   cancelOrderSchema,
   updateEmailSettingsSchema,
   idParamSchema,
@@ -214,6 +215,7 @@ router.get('/staff/events/:eventId/stats', requireAnyStaffPermission('orders.vie
 router.post('/staff/orders/cashier', requireStaffPermission('orders.manage'), validateBody(createCashierOrderSchema), orderController.createCashier);
 router.post('/staff/orders/:id/abort-payment', requireStaffPermission('orders.manage'), validateParams(idParamSchema), validateBody(abortCashierPaymentSchema), orderController.abortCashierPayment);
 router.post('/staff/orders/lookup', requireAnyStaffPermission('orders.view', 'orders.kitchen', 'orders.manage', 'orders.pickup'), validateBody(lookupByNumberSchema), orderController.lookupByNumber);
+router.post('/staff/orders/search', requireAnyStaffPermission('orders.view', 'orders.kitchen', 'orders.manage', 'orders.pickup'), validateBody(searchByLastNameSchema), orderController.searchByLastName);
 router.post('/staff/orders/:id/release-to-kitchen', requireAnyStaffPermission('orders.kitchen', 'orders.manage'), validateParams(idParamSchema), async (req, res, next) => {
   try {
     const order = await orderService.releaseToKitchen(req.params.id as string);

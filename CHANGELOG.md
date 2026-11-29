@@ -8,6 +8,7 @@ Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1
 ### Hinzugefügt
 
 - **Bestellverwaltung:** Mandanten-Administratoren können Fehl-, Fake- und Doppelbestellungen in jedem Status nach Eingabe der Bestellnummer endgültig löschen. Positionen und Statusverlauf werden ebenfalls entfernt; Bestellstatistiken, Bestelllisten, Küche, Abholboard und künftige Exporte werden bereinigt.
+- **Abholung per Nachname:** Im Service-Bereich lassen sich Bestellungen an der Abholung wahlweise über die Abholnummer oder den Nachnamen finden (Anfang genügt, mindestens 2 Buchstaben). Gibt es zum Nachnamen mehrere Bestellungen des Veranstaltungstags, wählt das Personal die richtige aus einer Liste mit Abholnummer, Vorname, Uhrzeit, Status und Positionen. Neue API `POST /staff/orders/search`.
 - **Qualitätssicherung:** Reproduzierbare Playwright-Tests für Bestelllöschung und ein isolierter PostgreSQL-Testlauf mit und ohne Payment-Schema, eingebunden in CI.
 
 ### Geändert

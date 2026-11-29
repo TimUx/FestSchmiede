@@ -301,6 +301,12 @@ export const api = {
       { method: 'POST', body: JSON.stringify({ eventId, orderNumber }) },
       token
     ),
+  searchOrdersByLastName: (token: string, eventId: string, lastName: string) =>
+    request<Order[]>(
+      '/staff/orders/search',
+      { method: 'POST', body: JSON.stringify({ eventId, lastName }) },
+      token
+    ),
   updateOrderStatus: (token: string, id: string, status: OrderStatus) =>
     request<Order>(`/staff/orders/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }, token),
   updateOrderItems: (token: string, id: string, items: { foodItemId: string; quantity: number }[]) =>

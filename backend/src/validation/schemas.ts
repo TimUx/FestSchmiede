@@ -267,6 +267,11 @@ export const lookupByNumberSchema = z.object({
   lastName: z.string().max(100).optional(),
 });
 
+export const searchByLastNameSchema = z.object({
+  eventId: z.string().uuid('Veranstaltung erforderlich'),
+  lastName: z.string().trim().min(2, 'Mindestens 2 Zeichen des Nachnamens eingeben').max(100),
+});
+
 export const refundPaymentSchema = z.object({
   transactionId: z.string().min(1, 'Transaktions-ID erforderlich'),
   providerId: z.string().min(1, 'Provider erforderlich'),
