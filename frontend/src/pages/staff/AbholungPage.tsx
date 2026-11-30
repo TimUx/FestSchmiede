@@ -120,11 +120,14 @@ export function AbholungPage() {
 
   const toggleNumpad = () => {
     const next = !showNumpad;
-    setShowNumpad(next);
+    // Der neue inputMode muss vor dem Fokussieren im DOM stehen, sonst bleibt die Tastatur zu.
+    flushSync(() => {
+      setShowNumpad(next);
+      if (next) setLetterKeyboard(false);
+    });
     localStorage.setItem(NUMPAD_STORAGE_KEY, next ? '1' : '0');
     // Das Zahlenfeld ersetzt die Bildschirmtastatur; sonst direkt weiter am Gerät tippen.
     if (next) {
-      setLetterKeyboard(false);
       inputRef.current?.blur();
     } else {
       inputRef.current?.focus();
