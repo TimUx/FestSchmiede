@@ -198,10 +198,7 @@ export async function advanceOrderToReadyInKitchen(page: Page, displayNumber: st
 }
 
 async function enterPickupNumber(page: Page, orderNumber: number): Promise<void> {
-  await page.getByRole('button', { name: 'C', exact: true }).click();
-  for (const digit of String(orderNumber)) {
-    await page.getByRole('button', { name: digit, exact: true }).click();
-  }
+  await page.getByLabel('Abholnummer').fill(String(orderNumber));
   await expect(page.getByLabel('Abholnummer')).toHaveValue(String(orderNumber));
 }
 
