@@ -13,6 +13,7 @@ Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1
 
 ### Geändert
 
+- **Abholung (Eingabe):** Standardmäßig wird die Zifferntastatur von Tablet bzw. Smartphone genutzt, für Nachnamen per Schaltfläche auf Buchstaben umschaltbar. Das Zahlenfeld der App ist optional einblendbar (Auswahl wird je Gerät gemerkt). Der Hinweistext über dem Eingabefeld ist dezenter dargestellt.
 - **Öffentlicher Bestellstatus:** Gelöschte Bestellungen werden über WebSocket und Polling als nicht mehr vorhanden angezeigt. Die Realtime-API liefert bei einer nicht mehr vorhandenen Bestellung nun explizit `data: null` statt eines fehlenden `data`-Felds. Externe Clients müssen diesen Fall berücksichtigen.
 - **Zahlungsnachweise:** Bleiben beim endgültigen Löschen erhalten, ebenso gemeinsam genutzte Kunden-/Katalogdaten und Bestellnummernzähler. Das Löschen erstattet keine Zahlungen und beendet keine laufenden Onlinezahlungen; Zahlungsstatistiken bleiben davon unberührt.
 

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import {
   Typography,
   TextField,
@@ -14,6 +15,8 @@ import {
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import SearchIcon from '@mui/icons-material/Search';
+import DialpadIcon from '@mui/icons-material/Dialpad';
+import KeyboardIcon from '@mui/icons-material/Keyboard';
 import CloseIcon from '@mui/icons-material/Close';
 import DoneAllIcon from '@mui/icons-material/DoneAll';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
@@ -27,6 +30,9 @@ import { useStaffEvent } from '@/contexts/StaffEventContext';
 import { api, formatPrice } from '@/services/api';
 import { Order } from '@/types';
 import { touchFieldSx, touchPrimaryButtonSx, touchIconButtonSx } from '@/theme/touch';
+
+/** Gerätebezogene Einstellung: Zahlenfeld der App unter dem Eingabefeld anzeigen. */
+const NUMPAD_STORAGE_KEY = 'verein_pickup_numpad';
 
 /** Zerlegt eine Eingabe wie "12, 15 20" in eindeutige, positive Abholnummern. */
 function parseOrderNumbers(input: string): number[] {
@@ -66,6 +72,10 @@ export function AbholungPage() {
   const [loading, setLoading] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [done, setDone] = useState(false);
+  const [showNumpad, setShowNumpad] = useState(() => localStorage.getItem(NUMPAD_STORAGE_KEY) === '1');
+  /** Bildschirmtastatur mit Buchstaben statt Ziffern, für die Suche per Nachname. */
+  const [letterKeyboard, setLetterKeyboard] = useState(false);
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearResetTimer = () => {
@@ -82,6 +92,7 @@ export function AbholungPage() {
     setErrors([]);
     setCandidates(null);
     setDone(false);
+    setLetterKeyboard(false);
   };
 
   useEffect(() => {
@@ -106,6 +117,31 @@ export function AbholungPage() {
     startNewListIfDone();
     setOrderNumber(value);
   };
+
+  const toggleNumpad = () => {
+    const next = !showNumpad;
+    setShowNumpad(next);
+    localStorage.setItem(NUMPAD_STORAGE_KEY, next ? '1' : '0');
+    // Das Zahlenfeld ersetzt die Bildschirmtastatur; sonst direkt weiter am Gerät tippen.
+    if (next) {
+      setLetterKeyboard(false);
+      inputRef.current?.blur();
+    } else {
+      inputRef.current?.focus();
+    }
+  };
+
+  const toggleLetterKeyboard = () => {
+    // Mobile Browser wechseln die Tastatur erst bei erneutem Fokus mit neuem inputMode.
+    flushSync(() => setLetterKeyboard((prev) => !prev));
+    inputRef.current?.blur();
+    inputRef.current?.focus();
+  };
+
+  // Standard ist die Zifferntastatur des Geräts. Bei eingeblendetem Zahlenfeld bleibt sie
+  // geschlossen, damit sie es nicht verdeckt.
+  const inputMode = letterKeyboard ? 'text' : showNumpad ? 'none' : 'numeric';
+
   const searchByName = isNameQuery(orderNumber);
   const canSubmit = searchByName
     ? orderNumber.trim().length >= 2
@@ -236,14 +272,20 @@ export function AbholungPage() {
         Abholung bestätigen
       </Typography>
       <Typography
-        variant="body1"
+        variant="caption"
+        component="p"
         sx={{
-          color: "text.secondary",
+          color: 'text.secondary',
           mb: 2,
-          fontSize: '1.1rem'
+          display: 'flex',
+          alignItems: 'flex-start',
+          gap: 0.5,
         }}>
-        Abholnummer oder Nachnamen eingeben. Bei mehreren Treffern zum Namen die richtige Bestellung
-        auswählen und den angezeigten Namen kontrollieren.
+        <InfoOutlinedIcon sx={{ fontSize: 16, mt: '1px', flexShrink: 0 }} />
+        <span>
+          Abholnummer oder Nachnamen eingeben. Bei mehreren Treffern zum Namen die richtige Bestellung
+          auswählen und den angezeigten Namen kontrollieren.
+        </span>
       </Typography>
 
       {!selectedEventId && !eventsLoading && (
@@ -271,6 +313,7 @@ export function AbholungPage() {
               placeholder="z.B. 042 oder Müller"
               fullWidth
               autoFocus
+              inputRef={inputRef}
               disabled={!pickupReady}
               onKeyDown={(e) => e.key === 'Enter' && void handleAdd()}
               helperText={
@@ -282,7 +325,7 @@ export function AbholungPage() {
                 </Box>
               }
               sx={touchFieldSx}
-              slotProps={{ htmlInput: { style: { fontSize: '1.75rem', textAlign: 'center', fontWeight: 700 }, inputMode: 'text', autoComplete: 'off' } }}
+              slotProps={{ htmlInput: { style: { fontSize: '1.75rem', textAlign: 'center', fontWeight: 700 }, inputMode, autoComplete: 'off' } }}
             />
             <Button
               variant="contained"
@@ -300,7 +343,38 @@ export function AbholungPage() {
               )}
             </Button>
           </Stack>
-          <Numpad value={orderNumber} onChange={handleNumberChange} />
+          <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1 }}>
+            <Button
+              variant="text"
+              size="small"
+              color="inherit"
+              onClick={toggleNumpad}
+              aria-expanded={showNumpad}
+              startIcon={<DialpadIcon />}
+              sx={{ minHeight: 44, color: 'text.secondary', textTransform: 'none' }}
+            >
+              {showNumpad ? 'Zahlenfeld ausblenden' : 'Zahlenfeld einblenden'}
+            </Button>
+            {/* Nur mit Touchscreen relevant: physische Tastaturen liefern immer beides. */}
+            <Button
+              variant="text"
+              size="small"
+              color="inherit"
+              onClick={toggleLetterKeyboard}
+              disabled={!pickupReady}
+              startIcon={<KeyboardIcon />}
+              sx={{
+                minHeight: 44,
+                color: 'text.secondary',
+                textTransform: 'none',
+                display: 'none',
+                '@media (any-pointer: coarse)': { display: 'inline-flex' },
+              }}
+            >
+              {letterKeyboard ? 'Zifferntastatur' : 'Buchstabentastatur'}
+            </Button>
+          </Stack>
+          {showNumpad && <Numpad value={orderNumber} onChange={handleNumberChange} />}
         </Stack>
       </Paper>
 

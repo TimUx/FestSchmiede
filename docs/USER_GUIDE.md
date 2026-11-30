@@ -119,6 +119,8 @@ Hier bestätigen Sie, dass ein Kunde seine Bestellung abgeholt hat.
 6. Wenn Status **Fertig**: **Abholung bestätigen** tippen
 7. Status wechselt zu *Abgeholt*, Nummer verschwindet vom Abholboard
 
+> **Eingabe:** Auf Tablet und Smartphone öffnet sich die Zifferntastatur des Geräts. Für Nachnamen auf **Buchstabentastatur** umschalten. Alternativ lässt sich mit **Zahlenfeld einblenden** ein Ziffernblock in der App anzeigen; diese Einstellung merkt sich das Gerät.
+
 > **Wichtig:** Abholnummern gelten **pro Veranstaltungstag**. Bei mehreren parallelen Veranstaltungen immer die richtige Veranstaltung im Dropdown wählen.
 
 ### Hinweise
