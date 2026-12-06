@@ -147,6 +147,11 @@ export const api = {
       `/public/orders/${orderId}/checkout`,
       { method: 'POST', body: JSON.stringify({ paymentMethodId }) }
     ),
+  confirmOrderEmail: (token: string) =>
+    request<import('@/types').OrderEmailConfirmation>(
+      `/public/orders/confirm/${encodeURIComponent(token)}`,
+      { method: 'POST' }
+    ),
   cancelOrder: (lookupToken: string, lastName: string) =>
     request<Order>(`/public/orders/${encodeURIComponent(lookupToken)}/cancel`, {
       method: 'POST',

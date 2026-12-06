@@ -325,6 +325,12 @@ export function OrderStatusPage() {
 
   return (
     <PublicLayout>
+      {order.emailConfirmed === false && order.status === 'NEW' && !order.releasedToKitchen && (
+        <Alert severity="warning" sx={{ mb: 3 }}>
+          Bitte bestätigen Sie Ihre Bestellung über den Link in der E-Mail, die wir Ihnen gesendet haben.
+          Erst danach wird sie zur Zubereitung freigegeben.
+        </Alert>
+      )}
       {showReadyAlert && order.status === 'READY' && (
         <Alert
           severity="success"

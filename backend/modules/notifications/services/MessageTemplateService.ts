@@ -149,10 +149,16 @@ export function buildOrderConfirmationMessage(
     const vars = baseOrderVars(order, club, config, emailCustomText);
     const legalFooter = await buildLegalFooter(club.clubName);
     const branding = resolveEmailBranding(config);
-    const innerHtml = renderTemplate(t.orderCreated.html, vars);
+    const confirmUrl = order.emailConfirmToken
+      ? `${branding.baseUrl}/bestaetigen/${order.emailConfirmToken}`
+      : '';
+    const confirmVars = { ...vars, confirmUrl, clubName: escapeHtml(club.clubName) };
+    const confirmBlockHtml = confirmUrl ? renderTemplate(t.orderConfirmLink.html, confirmVars) : '';
+    const confirmText = confirmUrl ? renderTemplate(t.orderConfirmLink.text, { confirmUrl }) : '';
+    const innerHtml = renderTemplate(t.orderCreated.html, { ...vars, confirmBlockHtml });
     return {
       title: renderTemplate(t.orderCreated.emailSubject, vars),
-      body: [renderTemplate(t.orderCreated.text, vars), legalFooter.text, branding.signatureText]
+      body: [renderTemplate(t.orderCreated.text, { ...vars, confirmText }), legalFooter.text, branding.signatureText]
         .filter(Boolean)
         .join('\n\n'),
       html: [wrapEmailHtml(innerHtml, branding), legalFooter.html].filter(Boolean).join('\n'),
@@ -208,6 +214,25 @@ export function buildOrderCancellationMessage(
       html: [wrapEmailHtml(innerHtml, branding), legalFooter.html].filter(Boolean).join('\n'),
     };
   })();
+}
+
+export async function buildOrderReadyMessage(
+  order: OrderEmailData,
+  club: ClubContactData,
+  config: NotificationConfig
+): Promise<{ title: string; body: string; html: string }> {
+  const t = getTemplates(DEFAULT_LOCALE, config);
+  const vars = baseOrderVars(order, club, config);
+  const legalFooter = await buildLegalFooter(club.clubName);
+  const branding = resolveEmailBranding(config);
+  const innerHtml = renderTemplate(t.orderReady.html, { ...vars, clubName: escapeHtml(club.clubName) });
+  return {
+    title: renderTemplate(t.orderReady.emailSubject, vars),
+    body: [renderTemplate(t.orderReady.text, vars), legalFooter.text, branding.signatureText]
+      .filter(Boolean)
+      .join('\n\n'),
+    html: [wrapEmailHtml(innerHtml, branding), legalFooter.html].filter(Boolean).join('\n'),
+  };
 }
 
 export function buildKitchenCompletedMessage(order: {

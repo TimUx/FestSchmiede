@@ -32,5 +32,7 @@ export function isChannelEnabledForEvent(
   event: NotificationEventType,
   channelId: NotificationChannelId
 ): boolean {
-  return Boolean(config.events[event]?.[channelId]);
+  // Manche Events (z. B. orderReady) kennen nur einzelne Kanäle.
+  const channels = config.events[event] as Partial<Record<NotificationChannelId, boolean>> | undefined;
+  return Boolean(channels?.[channelId]);
 }

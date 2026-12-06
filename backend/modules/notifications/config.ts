@@ -27,6 +27,9 @@ export const notificationsConfigSchema = z.object({
       slack: z.boolean().default(false),
       teams: z.boolean().default(false),
     }).prefault({}),
+    orderReady: z.object({
+      email: z.boolean().default(true),
+    }).prefault({}),
     kitchenCompleted: z.object({
       email: z.boolean().default(false),
       ntfy: z.boolean().default(true),
@@ -109,6 +112,7 @@ export const defaultNotificationConfig: NotificationConfig = {
     orderCreated: { email: true, ntfy: false, discord: false, slack: false, teams: false },
     orderCancelled: { email: true, ntfy: false, discord: false, slack: false, teams: false },
     orderPaid: { email: false, ntfy: false, discord: false, slack: false, teams: false },
+    orderReady: { email: true },
     kitchenCompleted: { email: false, ntfy: true, discord: false, slack: false, teams: false },
     paymentFailed: { email: true, ntfy: true, discord: false, slack: false, teams: false },
     paymentRefunded: { email: false, ntfy: false, discord: false, slack: false, teams: false },
@@ -167,6 +171,7 @@ export type NotificationEventType =
   | 'orderCreated'
   | 'orderCancelled'
   | 'orderPaid'
+  | 'orderReady'
   | 'kitchenCompleted'
   | 'paymentFailed'
   | 'paymentRefunded'

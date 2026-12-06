@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { Prisma, StatusCode, Order } from '@prisma/client';
 import {
   orderRepository,
@@ -88,6 +89,7 @@ async function resolvePaymentAvailable(): Promise<boolean> {
 }
 
 const PUBLIC_LOOKUP_TOKEN_REGEX = /^[a-f0-9]{64}$/;
+const EMAIL_CONFIRM_TOKEN_REGEX = /^[a-f0-9]{64}$/;
 const ORDER_ID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 async function findOrderByPublicRef(ref: string) {
@@ -149,6 +151,8 @@ function mapOrder(
     statusLabel: STATUS_LABELS[order.status],
     paymentLabel: extra?.paymentLabel,
     releasedToKitchen: order.releasedToKitchen,
+    // null = keine Bestätigung angefordert (z. B. keine E-Mail oder Kassenbestellung)
+    emailConfirmed: order.emailConfirmToken ? Boolean(order.emailConfirmedAt) : null,
     totalPrice: Number(order.totalPrice),
     createdAt: order.createdAt,
     readyAt: order.readyAt,
@@ -444,12 +448,18 @@ export const orderService = {
     const paymentAvailable = await resolvePaymentAvailable();
     const payOnline = Boolean(paymentAvailable && data.paymentMethodId);
 
+    // Mit E-Mail-Adresse wird ein Bestätigungslink verschickt; erst der Klick darauf
+    // (oder eine Online-Zahlung bzw. manuelle Freigabe) gibt die Bestellung an die Küche.
+    const emailConfirmToken = customerData.email ? crypto.randomBytes(32).toString('hex') : undefined;
+
     const mapped = await this._createOrder(event, 'ONLINE', data.items, customerData, {
       // Online-Bestellungen werden erst nach expliziter Freigabe an die Küche übergeben
-      // (oder automatisch nach erfolgreicher Online-Zahlung).
+      // (Bestätigungslink, erfolgreiche Online-Zahlung oder Freigabe durch das Personal).
       skipKitchenNotify: true,
+      emailConfirmToken,
     });
-    hookSystem.emitAsync(CORE_HOOKS.ORDER_SUBMITTED, mapped);
+    // Der Token geht nur in die Bestellmail, niemals in die API-Antwort.
+    hookSystem.emitAsync(CORE_HOOKS.ORDER_SUBMITTED, { ...mapped, emailConfirmToken });
 
     if (payOnline && data.paymentMethodId) {
       const { config } = await import('../config');
@@ -607,6 +617,55 @@ export const orderService = {
     return mapped;
   },
 
+  /**
+   * Bestätigungslink aus der Bestellmail. Gibt die Bestellung an die Küche frei, sofern
+   * sie noch offen ist und keine Online-Zahlung aussteht (dann übernimmt die Zahlung die Freigabe).
+   */
+  async confirmOnlineOrderEmail(token: string) {
+    if (!EMAIL_CONFIRM_TOKEN_REGEX.test(token)) {
+      throw new AppError(404, 'Bestätigungslink ungültig oder abgelaufen');
+    }
+    const order = await orderRepository.findByEmailConfirmToken(token);
+    if (!order || order.source !== 'ONLINE') {
+      throw new AppError(404, 'Bestätigungslink ungültig oder abgelaufen');
+    }
+
+    const newlyConfirmed = await orderRepository.markEmailConfirmed(order.id);
+    const result = {
+      displayNumber: formatOrderNumber(order.orderNumber),
+      lookupToken: order.lookupToken,
+      status: order.status,
+      alreadyConfirmed: !newlyConfirmed,
+      awaitingPayment: false,
+    };
+
+    if (order.status === 'CANCELLED') return result;
+
+    if (!order.releasedToKitchen) {
+      let paymentPending = false;
+      try {
+        const session = await paymentRepository.findByResource('order', order.id);
+        paymentPending = Boolean(session && !session.released_to_kitchen);
+      } catch (err) {
+        logger.warn('Payment-Session bei E-Mail-Bestätigung nicht lesbar', { orderId: order.id, err });
+      }
+      if (paymentPending) {
+        result.awaitingPayment = true;
+      } else {
+        await this.releaseToKitchen(order.id);
+        logger.info('Online-Bestellung per E-Mail-Link bestätigt und freigegeben', { orderId: order.id });
+        return result;
+      }
+    }
+
+    if (newlyConfirmed) {
+      // Staff-Ansichten über den geänderten Bestätigungsstatus informieren.
+      const full = await orderRepository.findById(order.id);
+      if (full) emitOrderUpdate(full.eventId, await mapOrderWithCancellation(full as OrderWithRelations));
+    }
+    return result;
+  },
+
   async abortCashierOrderPayment(orderId: string, sessionId: string) {
     const order = await orderRepository.findById(orderId);
     if (!order) throw new AppError(404, 'Bestellung nicht gefunden');
@@ -666,7 +725,7 @@ export const orderService = {
       email?: string;
       phone?: string;
     },
-    options?: { skipKitchenNotify?: boolean }
+    options?: { skipKitchenNotify?: boolean; emailConfirmToken?: string }
   ) {
     const eventId = event.id;
     const orderDate = getEventOrderDate(event.date);
@@ -687,6 +746,7 @@ export const orderService = {
       orderDate,
       source,
       releasedToKitchen: source === 'CASHIER',
+      ...(options?.emailConfirmToken ? { emailConfirmToken: options.emailConfirmToken } : {}),
       status: 'NEW',
       totalPrice,
       items: {

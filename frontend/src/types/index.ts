@@ -103,6 +103,8 @@ export interface Order {
   statusLabel: string;
   paymentLabel?: string;
   releasedToKitchen?: boolean;
+  /** null = keine E-Mail-Bestätigung angefordert */
+  emailConfirmed?: boolean | null;
   totalPrice: number;
   createdAt: string;
   readyAt?: string;
@@ -165,3 +167,11 @@ export const STATUS_COLORS: Record<OrderStatus, 'default' | 'info' | 'warning' |
   PICKED_UP: 'default',
   CANCELLED: 'error',
 };
+
+export interface OrderEmailConfirmation {
+  displayNumber: string;
+  lookupToken: string;
+  status: OrderStatus;
+  alreadyConfirmed: boolean;
+  awaitingPayment: boolean;
+}

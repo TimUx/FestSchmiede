@@ -23,6 +23,15 @@ export const notificationTemplates: Record<NotificationLocale, {
     html: string;
     text: string;
   };
+  orderConfirmLink: {
+    html: string;
+    text: string;
+  };
+  orderReady: {
+    emailSubject: string;
+    html: string;
+    text: string;
+  };
   orderPaid: {
     pushTitle: string;
     pushBody: string;
@@ -65,6 +74,7 @@ export const notificationTemplates: Record<NotificationLocale, {
       html: `
 <div style="font-family: Arial, sans-serif; max-width: 600px; color: #333;">
   <h2>Bestellbestätigung</h2>
+  {{confirmBlockHtml}}
   {{customBlockHtml}}
   <p>Vielen Dank für Ihre Bestellung bei <strong>{{clubName}}</strong>!</p>
   <p><strong>Ihre Abholnummer: {{displayNumber}}</strong></p>
@@ -90,8 +100,61 @@ export const notificationTemplates: Record<NotificationLocale, {
 </div>`.trim(),
       text: [
         'Bestellbestätigung – Abholnummer {{displayNumber}}',
+        '{{confirmText}}',
         'Veranstalter: {{clubName}}',
         'Gesamt: {{totalPrice}}',
+        'Status: {{statusUrl}}',
+      ].join('\n'),
+    },
+    orderConfirmLink: {
+      html: `
+<div style="margin: 16px 0; padding: 16px; border: 2px solid {{primaryColor}}; border-radius: 6px; line-height: 1.5;">
+  <p style="margin-top: 0;"><strong>Bitte bestätigen Sie Ihre Bestellung</strong></p>
+  <p>Über diese E-Mail-Adresse wurde eine Bestellung bei <strong>{{clubName}}</strong> ausgelöst.
+  Wenn Sie das waren, klicken Sie bitte auf den folgenden Link, um die Bestellung zu bestätigen.
+  Erst danach wird sie zur Zubereitung freigegeben.</p>
+  <p>
+    <a href="{{confirmUrl}}" style="display: inline-block; padding: 12px 24px; background: {{primaryColor}}; color: #fff; text-decoration: none; border-radius: 4px;">
+      Bestellung bestätigen
+    </a>
+  </p>
+  <p style="font-size: 0.85em; color: #666; margin-bottom: 0;">
+    Direktlink: <a href="{{confirmUrl}}">{{confirmUrl}}</a><br>
+    Falls Sie diese Bestellung nicht ausgelöst haben, ignorieren Sie diese E-Mail einfach.
+  </p>
+</div>`.trim(),
+      text: [
+        '',
+        'Über diese E-Mail-Adresse wurde eine Bestellung ausgelöst. Wenn Sie das waren,',
+        'bestätigen Sie die Bestellung bitte über folgenden Link:',
+        '{{confirmUrl}}',
+        'Falls Sie diese Bestellung nicht ausgelöst haben, ignorieren Sie diese E-Mail einfach.',
+        '',
+      ].join('\n'),
+    },
+    orderReady: {
+      emailSubject: 'Ihre Bestellung {{displayNumber}} ist abholbereit',
+      html: `
+<div style="font-family: Arial, sans-serif; max-width: 600px; color: #333;">
+  <h2>Ihre Bestellung ist abholbereit</h2>
+  <p>Ihre Bestellung bei <strong>{{clubName}}</strong> ist fertig und kann jetzt abgeholt werden.</p>
+  <p style="font-size: 1.3em;"><strong>Abholnummer: {{displayNumber}}</strong></p>
+  {{eventDateBlockHtml}}
+  <h3>Ihre Bestellung</h3>
+  <p>{{itemsHtml}}</p>
+  <p><strong>Gesamt: {{totalPrice}}</strong></p>
+  <p>Bitte nennen Sie bei der Abholung Ihre Abholnummer.</p>
+  <p style="margin-top: 24px;">
+    <a href="{{statusUrl}}" style="display: inline-block; padding: 12px 24px; background: {{primaryColor}}; color: #fff; text-decoration: none; border-radius: 4px;">
+      Bestellstatus anzeigen
+    </a>
+  </p>
+</div>`.trim(),
+      text: [
+        'Ihre Bestellung {{displayNumber}} ist abholbereit',
+        'Veranstalter: {{clubName}}',
+        'Gesamt: {{totalPrice}}',
+        'Bitte nennen Sie bei der Abholung Ihre Abholnummer.',
         'Status: {{statusUrl}}',
       ].join('\n'),
     },
