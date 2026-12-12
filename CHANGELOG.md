@@ -17,6 +17,21 @@ Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1
 - **Öffentlicher Bestellstatus:** Gelöschte Bestellungen werden über WebSocket und Polling als nicht mehr vorhanden angezeigt. Die Realtime-API liefert bei einer nicht mehr vorhandenen Bestellung nun explizit `data: null` statt eines fehlenden `data`-Felds. Externe Clients müssen diesen Fall berücksichtigen.
 - **Zahlungsnachweise:** Bleiben beim endgültigen Löschen erhalten, ebenso gemeinsam genutzte Kunden-/Katalogdaten und Bestellnummernzähler. Das Löschen erstattet keine Zahlungen und beendet keine laufenden Onlinezahlungen; Zahlungsstatistiken bleiben davon unberührt.
 
+## 2.7.4 - 2026-12-12
+
+### Hinzugefügt
+
+- **Bestätigungslink in der Bestellmail:** Online-Bestellungen mit E-Mail-Adresse enthalten in der Bestellbestätigung einen Bestätigungslink. Nach der Bestätigung wird die Bestellung automatisch an die Küche freigegeben; steht eine Online-Zahlung aus, erfolgt die Freigabe weiterhin durch die Zahlung. Das Personal sieht „E-Mail bestätigt/unbestätigt“ an der Bestellkarte und kann weiterhin manuell freigeben.
+- **Abholbenachrichtigung:** Kunden mit E-Mail-Adresse erhalten eine E-Mail, sobald ihre Bestellung abholbereit ist (abschaltbar in den Benachrichtigungs-Einstellungen).
+
+### Behoben
+
+- **Sicherheit:** High- und Critical-Befunde in `ws`, `engine.io`, `socket.io-adapter`, `cross-spawn` und `unzipper` durch aktualisierte Abhängigkeiten behoben.
+
+### Upgrade
+
+- Datenbank-Migration `20261206120000_order_email_confirmation` (zwei neue Spalten in der Bestelltabelle).
+
 ## 2.7.1 - 2026-11-27
 
 ### Geändert
