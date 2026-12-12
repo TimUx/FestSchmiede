@@ -24,6 +24,10 @@ Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1
 - **Bestätigungslink in der Bestellmail:** Online-Bestellungen mit E-Mail-Adresse enthalten in der Bestellbestätigung einen Bestätigungslink. Nach der Bestätigung wird die Bestellung automatisch an die Küche freigegeben; steht eine Online-Zahlung aus, erfolgt die Freigabe weiterhin durch die Zahlung. Das Personal sieht „E-Mail bestätigt/unbestätigt“ an der Bestellkarte und kann weiterhin manuell freigeben.
 - **Abholbenachrichtigung:** Kunden mit E-Mail-Adresse erhalten eine E-Mail, sobald ihre Bestellung abholbereit ist (abschaltbar in den Benachrichtigungs-Einstellungen).
 
+### Geändert
+
+- **Abhängigkeiten:** Sammelupdate Dezember 2026, u. a. Express 5.3, dotenv 18, MUI 9.6 und Vite 8.4.
+
 ### Behoben
 
 - **Sicherheit:** High- und Critical-Befunde in `ws`, `engine.io`, `socket.io-adapter`, `cross-spawn` und `unzipper` durch aktualisierte Abhängigkeiten behoben.
