@@ -9,6 +9,7 @@ import { MaintenanceGate } from '@/components/MaintenanceGate';
 // Öffentliche Seiten eager (schneller First Paint)
 import { OrderPage } from '@/pages/OrderPage';
 import { OrderStatusPage } from '@/pages/OrderStatusPage';
+import { OrderConfirmPage } from '@/pages/OrderConfirmPage';
 import { ContactPage } from '@/pages/ContactPage';
 import { LegalPage } from '@/pages/LegalPage';
 import { TenantNotFoundPage } from '@/pages/errors/TenantNotFoundPage';
@@ -80,6 +81,7 @@ export function TenantRoutes() {
         <Route path="/recht/:legalSlug" element={<LegalPage />} />
         <Route path="/status" element={<OrderStatusPage />} />
         <Route path="/status/:lookupToken" element={<OrderStatusPage />} />
+        <Route path="/bestaetigen/:token" element={<OrderConfirmPage />} />
         <Route path="/abholboard" element={<Lazy><PickupBoardPage /></Lazy>} />
 
         <Route path="/service/login" element={<Lazy><LoginPage /></Lazy>} />

@@ -18,6 +18,7 @@ import {
   buildOrderCancellationMessage,
   buildOrderConfirmationMessage,
   buildOrderPaidMessage,
+  buildOrderReadyMessage,
   buildPaymentFailedMessage,
   buildPaymentRefundedMessage,
   buildAdminPushNotification,
@@ -36,6 +37,7 @@ export type OrderHookPayload = {
   cancelledAtLabel?: string;
   initiatedByStaff?: boolean;
   source?: string;
+  emailConfirmToken?: string;
 };
 
 type PaymentFailedHookPayload = {
@@ -85,6 +87,7 @@ function toOrderEmailData(payload: OrderHookPayload): OrderEmailData {
     eventDateLabel: payload.eventDateLabel,
     cancellationDeadlineLabel: payload.cancellationDeadlineLabel,
     cancelledAtLabel: payload.cancelledAtLabel,
+    emailConfirmToken: payload.emailConfirmToken,
     items: (payload.items ?? []).map((i) => ({
       name: i.name ?? 'Artikel',
       quantity: i.quantity,
@@ -437,6 +440,8 @@ class NotificationManager {
       });
     }
 
+    await this.notifyCustomerOrderReady(context, payload);
+
     const template = buildKitchenCompletedMessage({
       displayNumber: payload.displayNumber,
       totalPrice: payload.totalPrice,
@@ -444,6 +449,21 @@ class NotificationManager {
     });
     await this.dispatch(context, 'kitchenCompleted', {
       ...template,
+      priority: 'high',
+    });
+  }
+
+  /** E-Mail an den Kunden, sobald die Bestellung abholbereit ist (nur mit hinterlegter E-Mail). */
+  private async notifyCustomerOrderReady(context: FeatureContext, payload: OrderHookPayload): Promise<void> {
+    const email = payload.customer?.email?.trim();
+    if (!email || !payload.lookupToken) return;
+
+    const club = await loadClubContact(context);
+    const config = await this.resolveConfig(context);
+    const template = await buildOrderReadyMessage(toOrderEmailData(payload), club, config);
+    await this.dispatch(context, 'orderReady', {
+      ...template,
+      recipientEmail: email,
       priority: 'high',
     });
   }

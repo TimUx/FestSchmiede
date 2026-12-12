@@ -358,6 +358,9 @@ model Order {
   readyAt         DateTime?
   pickedUpAt      DateTime?
   cancelledAt     DateTime?
+  /// Token für den Bestätigungslink in der Bestellmail (nur Online-Bestellungen mit E-Mail).
+  emailConfirmToken String?     @unique @map("email_confirm_token")
+  emailConfirmedAt  DateTime?   @map("email_confirmed_at")
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   items           OrderItem[]

@@ -220,6 +220,15 @@ export const orderController = {
     }
   },
 
+  async confirmEmail(req: { params: { token: string } }, res: Response, next: NextFunction) {
+    try {
+      const result = await orderService.confirmOnlineOrderEmail(req.params.token);
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
   async createCheckout(
     req: { params: { id: string }; body: { paymentMethodId: string } },
     res: Response,

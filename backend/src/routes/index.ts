@@ -167,6 +167,7 @@ router.post('/public/orders', publicOrderRateLimiter, validateBody(createOnlineO
 router.post('/public/orders/lookup', lookupRateLimiter, validateBody(lookupOrderSchema), orderController.lookup);
 router.post('/public/orders/:id/checkout', publicOrderRateLimiter, validateParams(idParamSchema), validateBody(createOrderCheckoutSchema), orderController.createCheckout);
 router.get('/public/orders/status/:token', lookupRateLimiter, validateParams(tokenParamSchema), orderController.getByLookupToken);
+router.post('/public/orders/confirm/:token', lookupRateLimiter, validateParams(tokenParamSchema), orderController.confirmEmail);
 router.post('/public/orders/:token/cancel', lookupRateLimiter, validateParams(tokenParamSchema), validateBody(cancelOrderSchema), orderController.cancelOnline);
 router.get('/public/pickup-board', orderController.getReady);
 

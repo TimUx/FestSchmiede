@@ -432,6 +432,26 @@ export const orderRepository = {
       },
     }),
 
+  findByEmailConfirmToken: (emailConfirmToken: string) =>
+    prisma.order.findFirst({
+      where: tenantWhere({ emailConfirmToken }),
+      include: {
+        customer: true,
+        event: true,
+        items: { include: { foodItem: true } },
+      },
+    }),
+
+  /** Setzt den Bestätigungszeitpunkt genau einmal; liefert false, wenn bereits bestätigt. */
+  markEmailConfirmed: async (id: string): Promise<boolean> => {
+    const tenantId = requireTenantId();
+    const result = await prisma.order.updateMany({
+      where: { tenantId, id, emailConfirmedAt: null },
+      data: { emailConfirmedAt: new Date() },
+    });
+    return result.count > 0;
+  },
+
   findByEvent: (eventId: string, filters?: { status?: StatusCode[] }) =>
     prisma.order.findMany({
       where: tenantWhere({

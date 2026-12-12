@@ -7,6 +7,8 @@ export interface OrderEmailData {
   items: { name: string; quantity: number; lineTotal: number }[];
   cancellationDeadlineLabel?: string;
   cancelledAtLabel?: string;
+  /** Token für den Bestätigungslink (nur in der Bestellbestätigung). */
+  emailConfirmToken?: string;
 }
 
 export interface ClubContactData {

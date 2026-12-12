@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { renderTemplate } from './render';
-import { buildOrderConfirmationMessage, buildOrderCancellationMessage, buildKitchenCompletedMessage, buildPaymentFailedMessage } from '../services/MessageTemplateService';
+import { buildOrderConfirmationMessage, buildOrderCancellationMessage, buildKitchenCompletedMessage, buildPaymentFailedMessage, buildOrderReadyMessage } from '../services/MessageTemplateService';
 import { defaultNotificationConfig } from '../config';
 
 const testConfig = {
@@ -35,6 +35,49 @@ describe('notification templates', () => {
     expect(msg.html).toContain('Bestellstatus anzeigen / stornieren');
     expect(msg.html).toContain(`/status/${'a'.repeat(64)}`);
     expect(msg.body).toContain('Veranstalter: Feuerwehr Musterstadt');
+  });
+
+  it('adds confirmation link only when a confirm token is present', async () => {
+    const base = {
+      id: 'order-3',
+      lookupToken: 'c'.repeat(64),
+      displayNumber: '043',
+      totalPrice: 4.5,
+      items: [{ name: 'Bratwurst', quantity: 1, lineTotal: 4.5 }],
+    };
+    const club = { clubName: 'Feuerwehr Musterstadt' };
+
+    const withLink = await buildOrderConfirmationMessage(
+      { ...base, emailConfirmToken: 'd'.repeat(64) },
+      club,
+      testConfig
+    );
+    expect(withLink.html).toContain(`/bestaetigen/${'d'.repeat(64)}`);
+    expect(withLink.html).toContain('Bestellung bestätigen');
+    expect(withLink.html).toContain('ignorieren Sie diese E-Mail');
+    expect(withLink.body).toContain(`/bestaetigen/${'d'.repeat(64)}`);
+
+    const withoutLink = await buildOrderConfirmationMessage(base, club, testConfig);
+    expect(withoutLink.html).not.toContain('/bestaetigen/');
+    expect(withoutLink.body).not.toContain('/bestaetigen/');
+  });
+
+  it('builds order ready email for customers', async () => {
+    const msg = await buildOrderReadyMessage(
+      {
+        id: 'order-4',
+        lookupToken: 'e'.repeat(64),
+        displayNumber: '044',
+        totalPrice: 9,
+        items: [{ name: 'Bratwurst', quantity: 2, lineTotal: 9 }],
+      },
+      { clubName: 'Feuerwehr Musterstadt' },
+      testConfig
+    );
+    expect(msg.title).toBe('Ihre Bestellung 044 ist abholbereit');
+    expect(msg.html).toContain('abholbereit');
+    expect(msg.html).toContain(`/status/${'e'.repeat(64)}`);
+    expect(msg.body).toContain('Abholnummer');
   });
 
   it('builds cancellation with full legal notice', async () => {

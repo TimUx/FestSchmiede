@@ -54,6 +54,7 @@
       { "key": "events.orderPaid.discord", "group": "events", "label": "Zahlung → Discord", "type": "boolean", "default": false },
       { "key": "events.orderPaid.slack", "group": "events", "label": "Zahlung → Slack", "type": "boolean", "default": false },
       { "key": "events.orderPaid.teams", "group": "events", "label": "Zahlung → Teams", "type": "boolean", "default": false },
+      { "key": "events.orderReady.email", "group": "events", "label": "Abholbereit → E-Mail an Kunden", "type": "boolean", "default": true, "helpText": "Kunden mit E-Mail-Adresse erhalten eine Nachricht, sobald ihre Bestellung abholbereit ist" },
       { "key": "events.kitchenCompleted.ntfy", "group": "events", "label": "Küche fertig → ntfy", "type": "boolean", "default": true },
       { "key": "events.kitchenCompleted.discord", "group": "events", "label": "Küche fertig → Discord", "type": "boolean", "default": false },
       { "key": "events.kitchenCompleted.slack", "group": "events", "label": "Küche fertig → Slack", "type": "boolean", "default": false },

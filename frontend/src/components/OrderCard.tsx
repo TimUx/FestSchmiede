@@ -87,6 +87,14 @@ export function OrderCard({
             {order.paymentLabel && (
               <Chip size="small" label={order.paymentLabel} variant="outlined" color="default" />
             )}
+            {!kitchenMode && order.source === 'ONLINE' && order.emailConfirmed != null && (
+              <Chip
+                size="small"
+                variant="outlined"
+                color={order.emailConfirmed ? 'success' : 'warning'}
+                label={order.emailConfirmed ? 'E-Mail bestätigt' : 'E-Mail unbestätigt'}
+              />
+            )}
           </Stack>
         </Box>
 
