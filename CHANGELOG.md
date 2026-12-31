@@ -17,6 +17,12 @@ Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1
 - **Öffentlicher Bestellstatus:** Gelöschte Bestellungen werden über WebSocket und Polling als nicht mehr vorhanden angezeigt. Die Realtime-API liefert bei einer nicht mehr vorhandenen Bestellung nun explizit `data: null` statt eines fehlenden `data`-Felds. Externe Clients müssen diesen Fall berücksichtigen.
 - **Zahlungsnachweise:** Bleiben beim endgültigen Löschen erhalten, ebenso gemeinsam genutzte Kunden-/Katalogdaten und Bestellnummernzähler. Das Löschen erstattet keine Zahlungen und beendet keine laufenden Onlinezahlungen; Zahlungsstatistiken bleiben davon unberührt.
 
+### Behoben
+
+- **Bestellbestätigung per E-Mail:** Ist der Zahlungsstatus beim Klick auf den Bestätigungslink vorübergehend nicht lesbar, wird die Bestellung nicht mehr unbezahlt an die Küche freigegeben. Der Link bleibt gültig, Gäste können es erneut versuchen.
+- **Kasse:** Beim Wechsel der Veranstaltung wird neben dem Warenkorb auch der eingegebene Kundenname geleert.
+- **Installer:** Bootstrap, Installer, Compose-/Swarm-Images und `.env.example` verwenden wieder das aktuelle Release statt v2.5.6 als Standard. Bestehende Image-Tags in `.env` bleiben erhalten. `scripts/set-release-version.sh` setzt alle Stellen gemeinsam, ein Installer-Test prüft sie.
+
 ## 2.7.4 - 2026-12-12
 
 ### Hinzugefügt
