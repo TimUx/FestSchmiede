@@ -616,6 +616,8 @@ Images werden nach erfolgreichem **Release Validation**-Gate automatisch veröff
 | GitHub Release veröffentlicht | Nutzerreise + Security → Image-Build | Semver (`v2.4.36`, `2.4`, `2`), `sha-<commit>` |
 | Manuell (`workflow_dispatch` auf Release Validation) | Optional mit Tag-Parameter | `latest`, `sha-<commit>` |
 
+**Version vorbereiten:** Vor dem Tag `scripts/set-release-version.sh <Version>` ausführen und per PR mergen. Das Skript setzt Installer-, Image- und Doku-Standardwerte gemeinsam; `npm run qa:installer` prüft, dass sie übereinstimmen.
+
 **Release erstellen:** GitHub → Releases → Create new release → `release-validation.yml` startet automatisch.
 
 Optionale Repository-Variablen für den Frontend-Build:

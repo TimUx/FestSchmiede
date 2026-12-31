@@ -15,10 +15,16 @@ const mockIsPaymentAvailable = vi.fn();
 const mockFindById = vi.fn();
 const mockDeleteOrder = vi.fn();
 const mockGetStats = vi.fn();
+const mockFindByEmailConfirmToken = vi.fn();
+const mockMarkEmailConfirmed = vi.fn();
+const mockSetReleasedToKitchen = vi.fn();
 
 vi.mock('../repositories', () => ({
   orderRepository: {
     getStats: (...args: unknown[]) => mockGetStats(...args),
+    findByEmailConfirmToken: (...args: unknown[]) => mockFindByEmailConfirmToken(...args),
+    markEmailConfirmed: (...args: unknown[]) => mockMarkEmailConfirmed(...args),
+    setReleasedToKitchen: (...args: unknown[]) => mockSetReleasedToKitchen(...args),
     findById: (...args: unknown[]) => mockFindById(...args),
     delete: (...args: unknown[]) => mockDeleteOrder(...args),
     findByEvent: (...args: unknown[]) => mockFindByEvent(...args),
@@ -438,5 +444,56 @@ describe('orderService.searchByLastName (Staff-Abholung)', () => {
     mockFindByCustomerLastName.mockResolvedValue([]);
 
     await expect(orderService.searchByLastName('event-1', 'Unbekannt')).resolves.toEqual([]);
+  });
+});
+
+describe('orderService.confirmOnlineOrderEmail', () => {
+  const token = 'a'.repeat(64);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    const order = buildOrder({ source: 'ONLINE', releasedToKitchen: false });
+    mockFindByEmailConfirmToken.mockResolvedValue(order);
+    mockFindById.mockResolvedValue(order);
+    mockMarkEmailConfirmed.mockResolvedValue(true);
+    mockFindByResource.mockResolvedValue(null);
+  });
+
+  it('gibt die Bestellung ohne Online-Zahlung an die Küche frei', async () => {
+    const result = await orderService.confirmOnlineOrderEmail(token);
+
+    expect(result).toMatchObject({ alreadyConfirmed: false, awaitingPayment: false });
+    expect(mockSetReleasedToKitchen).toHaveBeenCalledWith('order-1', true);
+  });
+
+  it('gibt bei ausstehender Online-Zahlung nicht frei', async () => {
+    mockFindByResource.mockResolvedValue({ id: 'pay-1', status: 'pending', payment_status: null, released_to_kitchen: false });
+
+    const result = await orderService.confirmOnlineOrderEmail(token);
+
+    expect(result.awaitingPayment).toBe(true);
+    expect(mockMarkEmailConfirmed).toHaveBeenCalledWith('order-1');
+    expect(mockSetReleasedToKitchen).not.toHaveBeenCalled();
+  });
+
+  it('bleibt gesperrt und wiederholbar, wenn der Zahlungsstatus nicht lesbar ist', async () => {
+    mockFindByResource.mockRejectedValueOnce(new Error('connection reset'));
+
+    await expect(orderService.confirmOnlineOrderEmail(token)).rejects.toMatchObject({ statusCode: 503 });
+    expect(mockSetReleasedToKitchen).not.toHaveBeenCalled();
+    expect(mockMarkEmailConfirmed).not.toHaveBeenCalled();
+
+    await expect(orderService.confirmOnlineOrderEmail(token)).resolves.toMatchObject({ alreadyConfirmed: false });
+    expect(mockSetReleasedToKitchen).toHaveBeenCalledWith('order-1', true);
+  });
+
+  it('bestätigt stornierte Bestellungen ohne Zahlungsprüfung und ohne Freigabe', async () => {
+    mockFindByEmailConfirmToken.mockResolvedValue(
+      buildOrder({ source: 'ONLINE', releasedToKitchen: false, status: 'CANCELLED' })
+    );
+
+    await expect(orderService.confirmOnlineOrderEmail(token)).resolves.toMatchObject({ status: 'CANCELLED' });
+    expect(mockFindByResource).not.toHaveBeenCalled();
+    expect(mockSetReleasedToKitchen).not.toHaveBeenCalled();
   });
 });

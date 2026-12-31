@@ -48,6 +48,24 @@ expected_version=$(grep -E '^INSTALLER_VERSION=' "${ROOT}/installer/lib/common.s
 out=$("${ROOT}/install.sh" --version 2>&1)
 echo "$out" | grep -q "$expected_version" && pass "--version" || fail "--version"
 
+# Standardwerte müssen zum Release passen, sonst installiert der Schnellstart alte Images.
+# Alle Stellen gemeinsam ändern: scripts/set-release-version.sh <Version>
+release_version=$(sed -n 's/^  "version": "\([^"]*\)",$/\1/p' "${ROOT}/backend/package.json")
+expect_release() {
+  local label="$1" expected_count="$2" needle="$3" file="$4" count
+  count=$(grep -Fc -- "$needle" "${ROOT}/${file}" || true)
+  [[ -n "$release_version" && "$count" == "$expected_count" ]] && pass "$label" || fail "$label"
+}
+expect_release "frontend version matches release" 1 "  \"version\": \"${release_version}\"," frontend/package.json
+expect_release "installer version matches release" 1 "INSTALLER_VERSION=\"${release_version}\"" installer/lib/common.sh
+expect_release "bootstrap defaults to release" 1 "FESTSCHMIEDE_VERSION:-${release_version}}" install.sh
+expect_release "installer images default to release" 1 "CFG[IMAGE_TAG]:-v${release_version}}" installer/lib/config.sh
+expect_release "example env defaults to release" 1 "IMAGE_TAG=v${release_version}" .env.example
+expect_release "compose images default to release" 2 "\${IMAGE_TAG:-v${release_version}}" docker-compose.yml
+expect_release "stack images default to release" 2 "\${IMAGE_TAG:-v${release_version}}" docker-stack.yml
+expect_release "README quick start uses release" 1 "/v${release_version}/install.sh" README.md
+expect_release "installation guide uses release" 1 "/v${release_version}/install.sh" docs/INSTALLATION.md
+
 # Lokaler Modus erkennt Repository
 [[ -f "${ROOT}/installer/install.sh" ]] && pass "local installer exists" || fail "local installer exists"
 

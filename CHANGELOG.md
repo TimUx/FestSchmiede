@@ -21,6 +21,9 @@ Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1
 ### Behoben
 
 - **Sicherheit:** High-Befunde in `ws`, `mysql2` (über Prisma, nicht zur Laufzeit genutzt) und `js-yaml` (nur Entwicklungswerkzeuge) durch aktualisierte Abhängigkeiten behoben. nodemailer 10.6.7 schließt Lücken im Adressparser.
+- **Bestellbestätigung per E-Mail:** Ist der Zahlungsstatus beim Klick auf den Bestätigungslink vorübergehend nicht lesbar, wird die Bestellung nicht mehr unbezahlt an die Küche freigegeben. Der Link bleibt gültig, Gäste können es erneut versuchen.
+- **Kasse:** Beim Wechsel der Veranstaltung wird neben dem Warenkorb auch der eingegebene Kundenname geleert.
+- **Installer:** Bootstrap, Installer, Compose-/Swarm-Images und `.env.example` verwenden wieder das aktuelle Release statt v2.5.6 als Standard. Bestehende Image-Tags in `.env` bleiben erhalten. `scripts/set-release-version.sh` setzt alle Stellen gemeinsam, ein Installer-Test prüft sie.
 
 ## 2.7.4 - 2026-12-12
 
