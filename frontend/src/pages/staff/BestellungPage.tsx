@@ -59,6 +59,11 @@ export function BestellungPage() {
       .finally(() => setItemsLoading(false));
   }, [token, selectedEventId, isCashierOrderable]);
 
+  // Der Name gehört zum Warenkorb der bisherigen Veranstaltung und darf nicht in die nächste Bestellung geraten.
+  useEffect(() => {
+    setCustomerName('');
+  }, [selectedEventId]);
+
   const loadPaymentMethods = useCallback(async () => {
     if (paymentMethods !== null || paymentMethodsLoading) return;
     setPaymentMethodsLoading(true);

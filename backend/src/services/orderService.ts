@@ -630,6 +630,23 @@ export const orderService = {
       throw new AppError(404, 'Bestätigungslink ungültig oder abgelaufen');
     }
 
+    // Zahlungsstatus vor jeder Änderung lesen: Ist er nicht lesbar, darf die Bestellung weder
+    // unbezahlt in die Küche gelangen noch der Bestätigungslink als verbraucht gelten.
+    const needsRelease = order.status !== 'CANCELLED' && !order.releasedToKitchen;
+    let paymentPending = false;
+    if (needsRelease) {
+      try {
+        const session = await paymentRepository.findByResource('order', order.id);
+        paymentPending = Boolean(session && !session.released_to_kitchen);
+      } catch (err) {
+        logger.error('Payment-Session bei E-Mail-Bestätigung nicht lesbar', { orderId: order.id, err });
+        throw new AppError(
+          503,
+          'Der Zahlungsstatus kann gerade nicht geprüft werden. Bitte versuchen Sie es in Kürze erneut.'
+        );
+      }
+    }
+
     const newlyConfirmed = await orderRepository.markEmailConfirmed(order.id);
     const result = {
       displayNumber: formatOrderNumber(order.orderNumber),
@@ -641,14 +658,7 @@ export const orderService = {
 
     if (order.status === 'CANCELLED') return result;
 
-    if (!order.releasedToKitchen) {
-      let paymentPending = false;
-      try {
-        const session = await paymentRepository.findByResource('order', order.id);
-        paymentPending = Boolean(session && !session.released_to_kitchen);
-      } catch (err) {
-        logger.warn('Payment-Session bei E-Mail-Bestätigung nicht lesbar', { orderId: order.id, err });
-      }
+    if (needsRelease) {
       if (paymentPending) {
         result.awaitingPayment = true;
       } else {
