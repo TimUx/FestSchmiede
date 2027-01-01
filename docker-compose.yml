@@ -28,7 +28,7 @@ services:
           memory: 256M
 
   backend:
-    image: ${GHCR_IMAGE_PREFIX:-ghcr.io/timux/festschmiede}/backend:${IMAGE_TAG:-v2.7.5}
+    image: ${GHCR_IMAGE_PREFIX:-ghcr.io/timux/festschmiede}/backend:${IMAGE_TAG:-v2.7.6}
     container_name: festschmiede-backend
     restart: unless-stopped
     depends_on:
@@ -52,6 +52,9 @@ services:
       TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-1}
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
       APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?APP_ENCRYPTION_KEY must be set}
+      # Pflicht in Produktion (min. 16 Zeichen); fehlt der Wert, meldet das Backend dies beim Start.
+      PLATFORM_ADMIN_EMAIL: ${PLATFORM_ADMIN_EMAIL:-platform@festschmiede.local}
+      PLATFORM_ADMIN_PASSWORD: ${PLATFORM_ADMIN_PASSWORD:-}
       LOG_FORMAT: ${LOG_FORMAT:-text}
       FESTSCHMIEDE_BACKUP_DIR: /app/backups
     ports:
@@ -76,7 +79,7 @@ services:
           memory: 128M
 
   frontend:
-    image: ${GHCR_IMAGE_PREFIX:-ghcr.io/timux/festschmiede}/frontend:${IMAGE_TAG:-v2.7.5}
+    image: ${GHCR_IMAGE_PREFIX:-ghcr.io/timux/festschmiede}/frontend:${IMAGE_TAG:-v2.7.6}
     container_name: festschmiede-frontend
     restart: unless-stopped
     depends_on:

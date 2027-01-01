@@ -66,6 +66,19 @@ expect_release "stack images default to release" 2 "\${IMAGE_TAG:-v${release_ver
 expect_release "README quick start uses release" 1 "/v${release_version}/install.sh" README.md
 expect_release "installation guide uses release" 1 "/v${release_version}/install.sh" docs/INSTALLATION.md
 
+# Online-Installation und --update vergleichen jede Bootstrap-Datei mit dieser Liste und brechen sonst ab.
+# Nach Änderungen an Bootstrap-Dateien: scripts/update-bootstrap-checksums.sh
+checksum_errors=$(cd "$ROOT" && sha256sum --quiet -c installer/bootstrap-files.sha256 2>&1) \
+  && pass "bootstrap checksums match files" \
+  || { fail "bootstrap checksums match files (scripts/update-bootstrap-checksums.sh ausführen)"; echo "$checksum_errors"; }
+diff <(grep -vE '^\s*(#|$)' "${ROOT}/installer/bootstrap-files.txt" | sort) \
+     <(awk '{print $2}' "${ROOT}/installer/bootstrap-files.sha256" | sort) >/dev/null \
+  && pass "bootstrap checksums cover manifest" || fail "bootstrap checksums cover manifest"
+
+# Ohne das Plattform-Passwort startet das Backend in Produktion nicht.
+grep -qF 'PLATFORM_ADMIN_PASSWORD: ${PLATFORM_ADMIN_PASSWORD' "${ROOT}/docker-compose.yml" \
+  && pass "compose passes platform admin password" || fail "compose passes platform admin password"
+
 # Lokaler Modus erkennt Repository
 [[ -f "${ROOT}/installer/install.sh" ]] && pass "local installer exists" || fail "local installer exists"
 

@@ -616,7 +616,9 @@ Images werden nach erfolgreichem **Release Validation**-Gate automatisch veröff
 | GitHub Release veröffentlicht | Nutzerreise + Security → Image-Build | Semver (`v2.4.36`, `2.4`, `2`), `sha-<commit>` |
 | Manuell (`workflow_dispatch` auf Release Validation) | Optional mit Tag-Parameter | `latest`, `sha-<commit>` |
 
-**Version vorbereiten:** Vor dem Tag `scripts/set-release-version.sh <Version>` ausführen und per PR mergen. Das Skript setzt Installer-, Image- und Doku-Standardwerte gemeinsam; `npm run qa:installer` prüft, dass sie übereinstimmen.
+**Version vorbereiten:** Vor dem Tag `scripts/set-release-version.sh <Version>` ausführen und per PR mergen. Das Skript setzt Installer-, Image- und Doku-Standardwerte gemeinsam und aktualisiert die Prüfsummen; `npm run qa:installer` prüft, dass alles übereinstimmt.
+
+**Bootstrap-Dateien ändern:** Wer außerhalb eines Releases eine Datei aus `installer/bootstrap-files.txt` ändert (z. B. `docker-compose.yml` oder den Installer), führt danach `scripts/update-bootstrap-checksums.sh` aus. Sonst brechen Online-Installation und `--update` an der Integritätsprüfung ab.
 
 **Release erstellen:** GitHub → Releases → Create new release → `release-validation.yml` startet automatisch.
 
