@@ -42,6 +42,21 @@ _db_has_application_data() {
   [ -n "$result" ]
 }
 
+# pg_dump passend zur Serverversion wählen (wie selectPgDump in src/platform/backup/pgTools.ts)
+_select_pg_dump() {
+  local version major candidate
+  version="$(PGPASSWORD="$DB_PASS" psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" \
+    -tAc 'SHOW server_version_num' 2>/dev/null || true)"
+  major=$(( ${version:-0} / 10000 ))
+  for candidate in 16 17 18; do
+    if [ "$candidate" -ge "$major" ] && [ -x "/usr/libexec/postgresql${candidate}/pg_dump" ]; then
+      echo "/usr/libexec/postgresql${candidate}/pg_dump"
+      return 0
+    fi
+  done
+  echo pg_dump
+}
+
 _create_pre_migration_backup() {
   if [ "$SKIP_BACKUP" = "1" ]; then
     _log "Pre-Migration-Backup übersprungen (FESTSCHMIEDE_SKIP_PRE_MIGRATION_BACKUP=1)"
@@ -60,9 +75,16 @@ _create_pre_migration_backup() {
   local file="${BACKUP_DIR}/pre-migrate-$(date +%Y%m%d-%H%M%S).sql.gz"
   _log "Erstelle Pre-Migration-Backup: $file"
 
-  PGPASSWORD="$DB_PASS" pg_dump \
-    -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" \
-    --no-owner --no-acl | gzip > "$file"
+  if ! (
+    set -o pipefail
+    PGPASSWORD="$DB_PASS" "$(_select_pg_dump)" \
+      -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" \
+      --no-owner --no-acl | gzip > "$file"
+  ); then
+    rm -f "$file"
+    _err "Pre-Migration-Backup fehlgeschlagen – Migration läuft OHNE Backup weiter"
+    return 0
+  fi
 
   _log "Backup erstellt ($(du -h "$file" | cut -f1))"
 }
