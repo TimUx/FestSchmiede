@@ -3,6 +3,13 @@
 Alle wesentlichen Aenderungen an **FestSchmiede** werden hier dokumentiert.
 Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## Unveröffentlicht
+
+### Behoben
+
+- **Installer:** Online-Installation und `--update` auf v2.7.5 brachen mit „Bootstrap-Integritätsprüfung fehlgeschlagen“ ab, weil die Prüfsummen nicht zur neuen Version passten. `scripts/set-release-version.sh` aktualisiert sie jetzt mit, ein Installer-Test prüft sie.
+- **Docker Compose:** `docker-compose.yml` gibt `PLATFORM_ADMIN_EMAIL` und `PLATFORM_ADMIN_PASSWORD` aus der `.env` an das Backend weiter. Ohne Installer startete es in Produktion bisher nicht.
+
 ## 2.7.5 - 2027-01-01
 
 ### Geändert

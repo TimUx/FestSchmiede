@@ -32,4 +32,7 @@ sed -i -E "s#(TimUx/FestSchmiede/v)${semver}(/install\.sh)#\1${version}\2#g" \
 sed -i -E "s/^(> \*\*Version )${semver}/\1${version}/" docs/INSTALLATION.md
 sed -i -E "s#(ghcr\.io/timux/festschmiede/(backend|frontend):v)${semver}#\1${version}#g" docs/ADMIN_GUIDE.md
 
+# Mehrere der geänderten Dateien gehören zum Online-Bootstrap; ohne neue Prüfsummen bricht er ab.
+bash scripts/update-bootstrap-checksums.sh
+
 echo "Release-Version auf ${version} gesetzt."

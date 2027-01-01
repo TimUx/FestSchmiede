@@ -52,6 +52,9 @@ services:
       TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-1}
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
       APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?APP_ENCRYPTION_KEY must be set}
+      # Pflicht in Produktion (min. 16 Zeichen); fehlt der Wert, meldet das Backend dies beim Start.
+      PLATFORM_ADMIN_EMAIL: ${PLATFORM_ADMIN_EMAIL:-platform@festschmiede.local}
+      PLATFORM_ADMIN_PASSWORD: ${PLATFORM_ADMIN_PASSWORD:-}
       LOG_FORMAT: ${LOG_FORMAT:-text}
       FESTSCHMIEDE_BACKUP_DIR: /app/backups
     ports:
