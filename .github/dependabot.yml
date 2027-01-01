@@ -38,7 +38,7 @@ updates:
       # Ungerade nginx-Minor-Versionen sind Mainline; verwendet wird Stable.
       - dependency-name: nginx
         versions:
-          - 1.31.x
+          - ">= 1.31, < 1.32"
   - package-ecosystem: github-actions
     directory: /
     schedule:
