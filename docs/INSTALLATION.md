@@ -1,13 +1,13 @@
 # FestSchmiede – Installationsanleitung
 
-> **Version 2.7.6** – Pfad-basiertes Mandanten-Routing, reproduzierbare Images und gehärteter Installer
+> **Version 2.7.7** – Pfad-basiertes Mandanten-Routing, reproduzierbare Images und gehärteter Installer
 
 ## Schnellstart
 
 ### Online (ohne Git-Clone)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/TimUx/FestSchmiede/v2.7.6/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/TimUx/FestSchmiede/v2.7.7/install.sh | bash
 ```
 
 **Installationspfad angeben** (Priorität: `--dir` > `FESTSCHMIEDE_INSTALL_DIR` > interaktive Abfrage > Default):
@@ -189,7 +189,7 @@ Siehe auch: [Operations — Backup & Restore](./OPERATIONS.md), [ADR-027](./arch
 | `docker-compose.yml` | Standard (lokal, Single-Node) |
 | `docker-compose.prod.yml` | Traefik, interne Netzwerke, Healthchecks |
 | `docker-compose.ci.yml` | CI/QA |
-| `docker-stack.yml` | Docker Swarm (Vorlage) |
+| `docker-stack.yml` | Docker Swarm ohne Installer, mit eigenem Traefik (Vorlage; Secrets und Ablauf stehen am Dateianfang) |
 | `stack.yml` | Generiert: `scripts/deploy/render-swarm-stack.sh` (Werte aus `.env`) |
 
 ### Docker Swarm (Installer)

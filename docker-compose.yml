@@ -28,7 +28,7 @@ services:
           memory: 256M
 
   backend:
-    image: ${GHCR_IMAGE_PREFIX:-ghcr.io/timux/festschmiede}/backend:${IMAGE_TAG:-v2.7.6}
+    image: ${GHCR_IMAGE_PREFIX:-ghcr.io/timux/festschmiede}/backend:${IMAGE_TAG:-v2.7.7}
     container_name: festschmiede-backend
     restart: unless-stopped
     depends_on:
@@ -79,7 +79,7 @@ services:
           memory: 128M
 
   frontend:
-    image: ${GHCR_IMAGE_PREFIX:-ghcr.io/timux/festschmiede}/frontend:${IMAGE_TAG:-v2.7.6}
+    image: ${GHCR_IMAGE_PREFIX:-ghcr.io/timux/festschmiede}/frontend:${IMAGE_TAG:-v2.7.7}
     container_name: festschmiede-frontend
     restart: unless-stopped
     depends_on:

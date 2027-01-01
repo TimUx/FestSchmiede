@@ -8,7 +8,7 @@
 
 services:
   traefik:
-    image: traefik:v3.3.4
+    image: traefik:v3.8.3
     container_name: festschmiede-traefik
     restart: unless-stopped
     command:
@@ -63,6 +63,7 @@ services:
       FESTSCHMIEDE_BACKUP_DIR: /app/backups
     networks:
       - internal
+      - egress
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3001/api/health"]
       interval: 15s
@@ -119,7 +120,10 @@ networks:
     name: ${FESTSCHMIEDE_PROXY_NETWORK:-festschmiede_public}
   internal:
     name: ${FESTSCHMIEDE_INTERNAL_NETWORK:-festschmiede_internal}
+    # Nicht ändern: Compose legt das Netz sonst neu an und der Dienstname "postgres" geht beim Update verloren.
     internal: true
+  # Ausgehende Verbindungen des Backends (E-Mail, Zahlungsanbieter); Postgres bleibt abgeschottet.
+  egress:
 
 volumes:
   letsencrypt_data:
