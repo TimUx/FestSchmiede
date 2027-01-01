@@ -34,7 +34,7 @@ services:
       retries: 5
 
   backend:
-    image: ${GHCR_IMAGE_PREFIX:-ghcr.io/timux/festschmiede}/backend:${IMAGE_TAG:-v2.7.4}
+    image: ${GHCR_IMAGE_PREFIX:-ghcr.io/timux/festschmiede}/backend:${IMAGE_TAG:-v2.7.5}
     environment:
       NODE_ENV: production
       PORT: 3001
@@ -75,7 +75,7 @@ services:
       start_period: 40s
 
   frontend:
-    image: ${GHCR_IMAGE_PREFIX:-ghcr.io/timux/festschmiede}/frontend:${IMAGE_TAG:-v2.7.4}
+    image: ${GHCR_IMAGE_PREFIX:-ghcr.io/timux/festschmiede}/frontend:${IMAGE_TAG:-v2.7.5}
     environment:
       BACKEND_HOST: ${BACKEND_HOST:-backend}
       BACKEND_PORT: ${BACKEND_PORT:-3001}
