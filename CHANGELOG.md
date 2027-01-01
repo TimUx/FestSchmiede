@@ -3,12 +3,16 @@
 Alle wesentlichen Aenderungen an **FestSchmiede** werden hier dokumentiert.
 Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
-## Unveröffentlicht
+## 2.7.7 - 2027-01-01
 
 ### Behoben
 
 - **Mitgeliefertes Traefik (`docker-compose.prod.yml`):** Mit Docker 29 war die Seite nicht erreichbar, weil Traefik 3.3.4 dessen API nicht mehr unterstützt. Jetzt wird Traefik 3.8.3 verwendet. Außerdem kann das Backend dort wieder ausgehende Verbindungen für E-Mails und Zahlungen aufbauen; die Datenbank bleibt abgeschottet.
 - **Docker Swarm:** Die Vorlage `docker-stack.yml` ließ sich nicht einlesen und hätte das Backend nicht starten können. Sie verwendet jetzt dieselben Docker Secrets wie der Installer, erlaubt dem Backend ausgehende Verbindungen (E-Mail, Zahlungen) und nutzt Traefik 3.8.3, das mit Docker 29 funktioniert. Die vom Installer erzeugte `stack.yml` war nicht betroffen.
+
+### Upgrade
+
+- Keine Datenbank-Migration. Mit dem mitgelieferten Traefik nach dem Update prüfen, ob die Seite erreichbar ist und Zertifikate erneuert werden.
 
 ## 2.7.6 - 2027-01-01
 
