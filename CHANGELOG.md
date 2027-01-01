@@ -3,19 +3,10 @@
 Alle wesentlichen Aenderungen an **FestSchmiede** werden hier dokumentiert.
 Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
-## Unveröffentlicht
-
-### Hinzugefügt
-
-- **Bestellverwaltung:** Mandanten-Administratoren können Fehl-, Fake- und Doppelbestellungen in jedem Status nach Eingabe der Bestellnummer endgültig löschen. Positionen und Statusverlauf werden ebenfalls entfernt; Bestellstatistiken, Bestelllisten, Küche, Abholboard und künftige Exporte werden bereinigt.
-- **Abholung per Nachname:** Im Service-Bereich lassen sich Bestellungen an der Abholung wahlweise über die Abholnummer oder den Nachnamen finden (Anfang genügt, mindestens 2 Buchstaben). Gibt es zum Nachnamen mehrere Bestellungen des Veranstaltungstags, wählt das Personal die richtige aus einer Liste mit Abholnummer, Vorname, Uhrzeit, Status und Positionen. Neue API `POST /staff/orders/search`.
-- **Qualitätssicherung:** Reproduzierbare Playwright-Tests für Bestelllöschung und ein isolierter PostgreSQL-Testlauf mit und ohne Payment-Schema, eingebunden in CI.
+## 2.7.5 - 2027-01-01
 
 ### Geändert
 
-- **Abholung (Eingabe):** Standardmäßig wird die Zifferntastatur von Tablet bzw. Smartphone genutzt, für Nachnamen per Schaltfläche auf Buchstaben umschaltbar. Das Zahlenfeld der App ist optional einblendbar (Auswahl wird je Gerät gemerkt). Der Hinweistext über dem Eingabefeld ist dezenter dargestellt.
-- **Öffentlicher Bestellstatus:** Gelöschte Bestellungen werden über WebSocket und Polling als nicht mehr vorhanden angezeigt. Die Realtime-API liefert bei einer nicht mehr vorhandenen Bestellung nun explizit `data: null` statt eines fehlenden `data`-Felds. Externe Clients müssen diesen Fall berücksichtigen.
-- **Zahlungsnachweise:** Bleiben beim endgültigen Löschen erhalten, ebenso gemeinsam genutzte Kunden-/Katalogdaten und Bestellnummernzähler. Das Löschen erstattet keine Zahlungen und beendet keine laufenden Onlinezahlungen; Zahlungsstatistiken bleiben davon unberührt.
 - **Abhängigkeiten:** u. a. helmet 9, stripe 23.4 (API-Version `2026-12-16.endive`), nodemailer 11, TypeScript 7.1, ESLint 10.17, Vite 8.4.6, React Router 7.18.8 und Playwright 1.66. nodemailer 11 lehnt fehlerhafte Absenderadressen ab, statt sie zu reparieren.
 
 ### Behoben
@@ -24,6 +15,11 @@ Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1
 - **Bestellbestätigung per E-Mail:** Ist der Zahlungsstatus beim Klick auf den Bestätigungslink vorübergehend nicht lesbar, wird die Bestellung nicht mehr unbezahlt an die Küche freigegeben. Der Link bleibt gültig, Gäste können es erneut versuchen.
 - **Kasse:** Beim Wechsel der Veranstaltung wird neben dem Warenkorb auch der eingegebene Kundenname geleert.
 - **Installer:** Bootstrap, Installer, Compose-/Swarm-Images und `.env.example` verwenden wieder das aktuelle Release statt v2.5.6 als Standard. Bestehende Image-Tags in `.env` bleiben erhalten. `scripts/set-release-version.sh` setzt alle Stellen gemeinsam, ein Installer-Test prüft sie.
+
+### Upgrade
+
+- Keine Datenbank-Migration.
+- Absenderadressen für E-Mails (Server- und Vereinseinstellungen) vor dem Update prüfen: Fehlerhafte Angaben wie `a@verein.de Verein` führen mit nodemailer 11 zu einem Versandfehler. Gültig sind `a@verein.de` und `Verein <a@verein.de>`.
 
 ## 2.7.4 - 2026-12-12
 
@@ -44,12 +40,36 @@ Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1
 
 - Datenbank-Migration `20261206120000_order_email_confirmation` (zwei neue Spalten in der Bestelltabelle).
 
+## 2.7.3 - 2026-11-30
+
+### Geändert
+
+- **Abholung (Eingabe):** Standardmäßig wird die Zifferntastatur von Tablet bzw. Smartphone genutzt, für Nachnamen per Schaltfläche auf Buchstaben umschaltbar. Das Zahlenfeld der App ist optional einblendbar (Auswahl wird je Gerät gemerkt). Der Hinweistext über dem Eingabefeld ist dezenter dargestellt.
+
+## 2.7.2 - 2026-11-29
+
+### Hinzugefügt
+
+- **Abholung per Nachname:** Im Service-Bereich lassen sich Bestellungen an der Abholung wahlweise über die Abholnummer oder den Nachnamen finden (Anfang genügt, mindestens 2 Buchstaben). Gibt es zum Nachnamen mehrere Bestellungen des Veranstaltungstags, wählt das Personal die richtige aus einer Liste mit Abholnummer, Vorname, Uhrzeit, Status und Positionen. Neue API `POST /staff/orders/search`.
+
 ## 2.7.1 - 2026-11-27
 
 ### Geändert
 
 - **Abholung (Service-Bereich):** Online-Bestellungen werden allein über die Abholnummer gefunden, ein Nachname muss nicht mehr eingegeben werden. Der Kundenname wird in der Bestellkarte zur Kontrolle angezeigt. Die öffentliche Statussuche für Gäste verlangt weiterhin den Nachnamen.
 - **Mehrere Abholnummern:** An der Abholung lassen sich mehrere Abholnummern nacheinander oder kommagetrennt erfassen, z. B. wenn eine Person mehrere Bestellungen abholt oder für andere mitbezahlt hat. Gesamtsumme und Sammelbestätigung aller abholbereiten Bestellungen; einzelne Bestellungen können separat bestätigt oder aus der Liste entfernt werden.
+
+## 2.6.6 - 2026-11-01
+
+### Hinzugefügt
+
+- **Bestellverwaltung:** Mandanten-Administratoren können Fehl-, Fake- und Doppelbestellungen in jedem Status nach Eingabe der Bestellnummer endgültig löschen. Positionen und Statusverlauf werden ebenfalls entfernt; Bestellstatistiken, Bestelllisten, Küche, Abholboard und künftige Exporte werden bereinigt.
+- **Qualitätssicherung:** Reproduzierbare Playwright-Tests für Bestelllöschung und ein isolierter PostgreSQL-Testlauf mit und ohne Payment-Schema, eingebunden in CI.
+
+### Geändert
+
+- **Öffentlicher Bestellstatus:** Gelöschte Bestellungen werden über WebSocket und Polling als nicht mehr vorhanden angezeigt. Die Realtime-API liefert bei einer nicht mehr vorhandenen Bestellung nun explizit `data: null` statt eines fehlenden `data`-Felds. Externe Clients müssen diesen Fall berücksichtigen.
+- **Zahlungsnachweise:** Bleiben beim endgültigen Löschen erhalten, ebenso gemeinsam genutzte Kunden-/Katalogdaten und Bestellnummernzähler. Das Löschen erstattet keine Zahlungen und beendet keine laufenden Onlinezahlungen; Zahlungsstatistiken bleiben davon unberührt.
 
 ## 2.6.5 - 2026-11-01
 
