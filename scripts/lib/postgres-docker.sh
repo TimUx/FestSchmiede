@@ -96,9 +96,15 @@ restore_dump_into_target_database() {
   local container="$1" backup_file="$2"
   local db="${POSTGRES_DB:-festschmiede}"
   local user="${POSTGRES_USER:-festschmiede}"
-  local new_db="${db}_restore_neu" old_db="${db}_restore_alt"
+  # Feste Namen: Aus dem Zielnamen abgeleitete würde PostgreSQL bei 63 Bytes kürzen, womöglich auf den Zielnamen.
+  local new_db="festschmiede_restore_neu" old_db="festschmiede_restore_alt"
   local tail_text
   local -a admin=(docker exec "$container" psql -X -q -U "$user" -d postgres -v ON_ERROR_STOP=1)
+
+  if [[ "$db" == "$new_db" || "$db" == "$old_db" ]]; then
+    echo "Fehler: Der Datenbankname '${db}' ist für die Wiederherstellung reserviert." >&2
+    return 1
+  fi
 
   tail_text="$(gunzip -c "$backup_file" | tail -n 20)" || return 1
   if [[ "$tail_text" != *'-- PostgreSQL database dump complete'* ]]; then

@@ -161,7 +161,7 @@ echo "=== scripts/backup/postgres-restore.sh ==="
 mkdir -p "$TMP/install/scripts"
 cp -r "$ROOT/scripts/backup" "$ROOT/scripts/lib" "$TMP/install/scripts/"
 script_restore() {
-  POSTGRES_CONTAINER="$PG" POSTGRES_USER=festschmiede POSTGRES_DB=festschmiede DEPLOYMENT_MODE=compose CONFIRM=1 \
+  POSTGRES_CONTAINER="$PG" POSTGRES_USER=festschmiede POSTGRES_DB="${2:-festschmiede}" DEPLOYMENT_MODE=compose CONFIRM=1 \
     bash "$TMP/install/scripts/backup/postgres-restore.sh" "$1" >"$TMP/restore.log" 2>&1
 }
 for name in "$FULL" full-alt17.sql.gz pre-migrate-alt18.sql.gz; do
@@ -173,6 +173,16 @@ for name in full-fehler full-unvollstaendig full-abgeschnitten; do
   if script_restore "$TMP/$name.sql.gz"; then fail "Skript meldet Erfolg für $name"; fi
   expect_restored "Skript meldet Fehler, Datenbank unverändert: $name"
 done
+long_db="$(printf 'd%.0s' $(seq 63))" # längster erlaubter Name
+sql -c "CREATE DATABASE $long_db"
+docker exec "$PG" psql -X -q -U festschmiede -d "$long_db" -c "CREATE TABLE bestand (id int)"
+if script_restore "$TMP/full-fehler.sql.gz" "$long_db"; then fail "Skript meldet Erfolg trotz Fehler"; fi
+docker exec "$PG" psql -X -qtA -U festschmiede -d "$long_db" -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM bestand" >/dev/null \
+  || fail "Langer Datenbankname: Bestand verloren"
+script_restore "$TMP/backups/$FULL" "$long_db" || { cat "$TMP/restore.log" >&2; fail "Langer Datenbankname"; }
+docker exec "$PG" psql -X -qtA -U festschmiede -d "$long_db" -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM backup_probe" | grep -qx 3 \
+  || fail "Langer Datenbankname: Daten fehlen"
+ok "Datenbankname mit 63 Zeichen"
 [[ "$(sql -c "SELECT count(*) FROM pg_database WHERE datname LIKE '%restore%'")" == 0 ]] || fail "Zwischendatenbank blieb zurück"
 
 echo "=== Andere Serverversionen (externe Datenbank) ==="
