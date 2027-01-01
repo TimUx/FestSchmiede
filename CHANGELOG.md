@@ -3,6 +3,12 @@
 Alle wesentlichen Aenderungen an **FestSchmiede** werden hier dokumentiert.
 Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## Unveröffentlicht
+
+### Behoben
+
+- **Docker Swarm:** Die Vorlage `docker-stack.yml` ließ sich nicht einlesen und hätte das Backend nicht starten können. Sie verwendet jetzt dieselben Docker Secrets wie der Installer, erlaubt dem Backend ausgehende Verbindungen (E-Mail, Zahlungen) und nutzt Traefik 3.8.3, das mit Docker 29 funktioniert. Die vom Installer erzeugte `stack.yml` war nicht betroffen.
+
 ## 2.7.6 - 2027-01-01
 
 ### Behoben

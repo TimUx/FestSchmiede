@@ -79,6 +79,22 @@ diff <(grep -vE '^\s*(#|$)' "${ROOT}/installer/bootstrap-files.txt" | sort) \
 grep -qF 'PLATFORM_ADMIN_PASSWORD: ${PLATFORM_ADMIN_PASSWORD' "${ROOT}/docker-compose.yml" \
   && pass "compose passes platform admin password" || fail "compose passes platform admin password"
 
+# Swarm-Vorlage muss sich einlesen lassen und alle Pflicht-Secrets einbinden.
+if docker stack config --help >/dev/null 2>&1; then
+  stack_config=$(cd "$ROOT" && env PLATFORM_DOMAIN=example.test CORS_ORIGIN=https://app.example.test \
+    TRAEFIK_ROUTER_RULE='Host(`app.example.test`)' ACME_EMAIL=admin@example.test \
+    docker stack config -c docker-stack.yml 2>&1) \
+    && pass "stack template parses" || { fail "stack template parses"; echo "$stack_config"; }
+else
+  echo "  ○ stack template parses (übersprungen, Docker fehlt)"
+fi
+stack_secrets=0
+for secret in db_password jwt_secret app_encryption_key platform_admin_password; do
+  grep -qF "cat /run/secrets/${secret})" "${ROOT}/docker-stack.yml" \
+    && grep -qF "name: festschmiede_${secret}" "${ROOT}/docker-stack.yml" && stack_secrets=$((stack_secrets+1))
+done
+[[ $stack_secrets -eq 4 ]] && pass "stack template uses installer secrets" || fail "stack template uses installer secrets"
+
 # Lokaler Modus erkennt Repository
 [[ -f "${ROOT}/installer/install.sh" ]] && pass "local installer exists" || fail "local installer exists"
 

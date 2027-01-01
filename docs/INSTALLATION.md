@@ -189,7 +189,7 @@ Siehe auch: [Operations — Backup & Restore](./OPERATIONS.md), [ADR-027](./arch
 | `docker-compose.yml` | Standard (lokal, Single-Node) |
 | `docker-compose.prod.yml` | Traefik, interne Netzwerke, Healthchecks |
 | `docker-compose.ci.yml` | CI/QA |
-| `docker-stack.yml` | Docker Swarm (Vorlage) |
+| `docker-stack.yml` | Docker Swarm ohne Installer, mit eigenem Traefik (Vorlage; Secrets und Ablauf stehen am Dateianfang) |
 | `stack.yml` | Generiert: `scripts/deploy/render-swarm-stack.sh` (Werte aus `.env`) |
 
 ### Docker Swarm (Installer)
