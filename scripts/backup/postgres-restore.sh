@@ -113,11 +113,9 @@ cd "$ROOT_DIR"
 pause_app_services_for_db_restore
 
 echo "Stelle Datenbank wieder her aus: $BACKUP_FILE"
-echo "Leere Zieldatenbank '${POSTGRES_DB}' vor dem Import..."
-recreate_target_database "$CONTAINER"
-
-if ! gunzip -c "$BACKUP_FILE" | docker exec -i "$CONTAINER" psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1; then
-  echo "Fehler: psql-Restore fehlgeschlagen." >&2
+if ! restore_dump_into_target_database "$CONTAINER" "$BACKUP_FILE"; then
+  echo "Fehler: Wiederherstellung fehlgeschlagen. Die Datenbank '${POSTGRES_DB}' wurde nicht verändert." >&2
+  echo "→ App-Services wieder starten: ./install.sh --repair" >&2
   exit 1
 fi
 

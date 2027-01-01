@@ -1,6 +1,9 @@
 import { spawn } from 'child_process';
-import { createReadStream, createWriteStream } from 'fs';
+import { createReadStream, createWriteStream, existsSync } from 'fs';
+import { rm } from 'fs/promises';
+import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
+import { createGunzip, createGzip } from 'zlib';
 import type { DbConnectionConfig } from './dbConnection';
 
 function pgEnv(db: DbConnectionConfig): NodeJS.ProcessEnv {
@@ -31,76 +34,189 @@ async function assertCommandAvailable(cmd: string): Promise<void> {
   });
 }
 
+function connectionArgs(db: DbConnectionConfig): string[] {
+  return ['-h', db.host, '-p', String(db.port), '-U', db.user, '-d', db.database];
+}
+
+async function getServerMajorVersion(db: DbConnectionConfig): Promise<number> {
+  const psql = spawn('psql', [...connectionArgs(db), '-v', 'ON_ERROR_STOP=1', '-tAc', 'SHOW server_version_num'], {
+    env: pgEnv(db),
+  });
+  const chunks: Buffer[] = [];
+  psql.stdout.on('data', (chunk: Buffer) => chunks.push(chunk));
+  psql.stderr.on('data', (chunk: Buffer) => process.stderr.write(chunk));
+  await waitForClose(psql, 'psql');
+  const versionNumber = Number(Buffer.concat(chunks).toString('utf8').trim());
+  if (!Number.isInteger(versionNumber) || versionNumber <= 0) {
+    throw new Error('PostgreSQL-Serverversion konnte nicht ermittelt werden');
+  }
+  return Math.floor(versionNumber / 10000);
+}
+
+/**
+ * Wählt pg_dump passend zur Serverversion: Dumps einer neueren Hauptversion lassen sich
+ * nicht zuverlässig in einen älteren Server zurückspielen, ältere Clients lehnen neuere Server ab.
+ */
+export function selectPgDump(serverMajor: number, exists: (file: string) => boolean = existsSync): string {
+  for (let major = serverMajor; major <= serverMajor + 10; major += 1) {
+    const candidate = `/usr/libexec/postgresql${major}/pg_dump`;
+    if (exists(candidate)) return candidate;
+  }
+  return 'pg_dump';
+}
+
 export async function createPgDumpGzip(outputPath: string, db: DbConnectionConfig): Promise<void> {
   const pgDump = spawn(
-    'pg_dump',
-    [
-      '-h', db.host,
-      '-p', String(db.port),
-      '-U', db.user,
-      '-d', db.database,
-      '--no-owner',
-      '--no-acl',
-      '--clean',
-      '--if-exists',
-    ],
+    selectPgDump(await getServerMajorVersion(db)),
+    [...connectionArgs(db), '--no-owner', '--no-acl', '--clean', '--if-exists'],
     { env: pgEnv(db) }
   );
-  const gzip = spawn('gzip', ['-c']);
-  const out = createWriteStream(outputPath);
+  pgDump.stderr.on('data', (chunk: Buffer) => process.stderr.write(chunk));
 
-  pgDump.stdout.pipe(gzip.stdin);
-  const streams = Promise.all([
-    pipeline(gzip.stdout, out),
+  const results = await Promise.allSettled([
     waitForClose(pgDump, 'pg_dump'),
-    waitForClose(gzip, 'gzip'),
+    pipeline(pgDump.stdout, createGzip(), createWriteStream(outputPath)),
   ]);
-  pgDump.stderr.on('data', (chunk: Buffer) => {
-    process.stderr.write(chunk);
-  });
-  await streams;
+  const failed = results.find((result) => result.status === 'rejected');
+  if (failed) {
+    // Unvollständige Dateien dürfen nicht als wiederherstellbares Backup erscheinen.
+    await rm(outputPath, { force: true });
+    throw failed.reason;
+  }
+}
+
+const DUMP_COMPLETE_MARKER = '-- PostgreSQL database dump complete';
+const FIRST_DUMP_OBJECT = /^(?:CREATE|ALTER|DROP|COPY|INSERT) /m;
+const TRANSACTION_TIMEOUT = /^SET transaction_timeout = 0;\r?\n/m;
+
+/**
+ * Entfernt alle Objekte der Anwendung, auch solche, die das Backup nicht kennt (z. B. aus
+ * späteren Migrationen) – sonst scheitern ältere Backups an Abhängigkeiten.
+ * Objekte fremder Rollen und von Erweiterungen bleiben unberührt.
+ */
+const CLEAR_PUBLIC_SCHEMA = `
+DO $festschmiede$
+DECLARE item record;
+BEGIN
+  FOR item IN
+    SELECT format('DROP %s IF EXISTS public.%I CASCADE',
+             CASE c.relkind WHEN 'v' THEN 'VIEW' WHEN 'm' THEN 'MATERIALIZED VIEW' WHEN 'S' THEN 'SEQUENCE' ELSE 'TABLE' END,
+             c.relname) AS command
+      FROM pg_catalog.pg_class c
+     WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p', 'v', 'm', 'S')
+       AND pg_catalog.pg_has_role(c.relowner, 'USAGE')
+       AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_depend d
+                        WHERE d.classid = 'pg_catalog.pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e')
+     ORDER BY c.relkind = 'S'
+  LOOP
+    EXECUTE item.command;
+  END LOOP;
+  FOR item IN
+    SELECT format('DROP TYPE IF EXISTS public.%I CASCADE', t.typname) AS command
+      FROM pg_catalog.pg_type t
+     WHERE t.typnamespace = 'public'::regnamespace AND t.typtype IN ('e', 'd')
+       AND pg_catalog.pg_has_role(t.typowner, 'USAGE')
+       AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_depend d
+                        WHERE d.classid = 'pg_catalog.pg_type'::regclass AND d.objid = t.oid AND d.deptype = 'e')
+  LOOP
+    EXECUTE item.command;
+  END LOOP;
+END
+$festschmiede$;
+`;
+
+/**
+ * Liefert den Dump als eine Transaktion. COMMIT folgt nur nach vollständig gelesenem Dump;
+ * bricht das Lesen ab, verwirft der Server alle Änderungen.
+ */
+export async function* buildRestoreSql(
+  dump: AsyncIterable<Buffer>,
+  serverMajor: number
+): AsyncGenerator<Buffer> {
+  yield Buffer.from(`BEGIN;\nSET LOCAL client_min_messages = warning;${CLEAR_PUBLIC_SCHEMA}`);
+
+  let header: Buffer | null = Buffer.alloc(0);
+  let tail = '';
+  const stripHeader = (buffer: Buffer): Buffer => {
+    // latin1 bildet jedes Byte eindeutig ab, der Inhalt bleibt unverändert.
+    const text = buffer.toString('latin1');
+    const end = text.search(FIRST_DUMP_OBJECT);
+    const headerEnd = end === -1 ? text.length : end;
+    return Buffer.from(text.slice(0, headerEnd).replace(TRANSACTION_TIMEOUT, '') + text.slice(headerEnd), 'latin1');
+  };
+
+  for await (const chunk of dump) {
+    tail = (tail + chunk.toString('latin1')).slice(-1024);
+    if (header === null) {
+      yield chunk;
+      continue;
+    }
+    header = Buffer.concat([header, chunk]);
+    if (FIRST_DUMP_OBJECT.test(header.toString('latin1'))) {
+      // transaction_timeout gibt es erst ab PostgreSQL 17. Nur der Kopf wird angepasst, nie Daten.
+      yield serverMajor < 17 ? stripHeader(header) : header;
+      header = null;
+    }
+  }
+  if (header !== null) yield serverMajor < 17 ? stripHeader(header) : header;
+
+  if (!tail.includes(DUMP_COMPLETE_MARKER)) {
+    throw new Error('Backup ist unvollständig (Endmarkierung von pg_dump fehlt)');
+  }
+  yield Buffer.from('\nCOMMIT;\n');
 }
 
 export async function restorePgDumpGzip(inputPath: string, db: DbConnectionConfig): Promise<void> {
+  const serverMajor = await getServerMajorVersion(db);
   await terminateOtherDatabaseSessions(db);
 
-  const gunzip = spawn('gunzip', ['-c', inputPath]);
-  const psql = spawn(
-    'psql',
-    [
-      '-h', db.host,
-      '-p', String(db.port),
-      '-U', db.user,
-      '-d', db.database,
-      '-v', 'ON_ERROR_STOP=1',
-    ],
-    { env: pgEnv(db) }
-  );
+  const psql = spawn('psql', [...connectionArgs(db), '-X', '-q', '-v', 'ON_ERROR_STOP=1'], {
+    env: pgEnv(db),
+    stdio: ['pipe', 'ignore', 'pipe'],
+  });
+  let stderr = '';
+  psql.stderr.on('data', (chunk: Buffer) => {
+    process.stderr.write(chunk);
+    if (stderr.length < 8192) stderr += chunk.toString('utf8');
+  });
 
-  gunzip.stdout.pipe(psql.stdin);
-  const streams = Promise.all([
-    waitForClose(gunzip, 'gunzip'),
+  let readError: unknown;
+  const source = async function* (): AsyncGenerator<Buffer> {
+    try {
+      const gunzip = createGunzip();
+      createReadStream(inputPath).on('error', (err) => gunzip.destroy(err)).pipe(gunzip);
+      yield* buildRestoreSql(gunzip, serverMajor);
+    } catch (err) {
+      readError = err;
+      throw err;
+    }
+  };
+  const [exit, feed] = await Promise.allSettled([
     waitForClose(psql, 'psql'),
+    pipeline(Readable.from(source()), psql.stdin),
   ]);
-  gunzip.stderr.on('data', (chunk: Buffer) => process.stderr.write(chunk));
-  psql.stderr.on('data', (chunk: Buffer) => process.stderr.write(chunk));
-  await streams;
+
+  // Ein Lesefehler ist die Ursache; bricht psql ab, ist der Schreibfehler (EPIPE) nur die Folge.
+  if (readError) throw readError;
+  if (exit.status === 'rejected') {
+    const detail = /^(?:psql:[^\n]*?)?(?:ERROR|FATAL):\s*([^\n]+)/m.exec(stderr)?.[1];
+    throw new Error(detail ? `PostgreSQL meldet: ${detail}` : String((exit.reason as Error).message));
+  }
+  if (feed.status === 'rejected') throw feed.reason;
 }
 
 async function terminateOtherDatabaseSessions(db: DbConnectionConfig): Promise<void> {
   const psql = spawn(
     'psql',
     [
-      '-h', db.host,
-      '-p', String(db.port),
-      '-U', db.user,
-      '-d', db.database,
+      ...connectionArgs(db),
       '-v', 'ON_ERROR_STOP=1',
       '-c',
       "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid();",
     ],
-    { env: pgEnv(db) }
+    { env: pgEnv(db), stdio: ['ignore', 'ignore', 'pipe'] }
   );
+  psql.stderr?.on('data', (chunk: Buffer) => process.stderr.write(chunk));
   await waitForClose(psql, 'psql');
 }
 

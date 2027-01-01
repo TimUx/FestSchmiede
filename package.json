@@ -35,7 +35,8 @@
     "qa:wait": "bash scripts/qa/wait-for-services.sh",
     "qa:installer": "bash installer/tests/run-tests.sh && bash installer/tests/bootstrap.test.sh && bash installer/tests/operations.test.sh && bash installer/tests/restore-dry-run.test.sh",
     "qa:tenant-guard": "npx tsx scripts/qa/tenant-prisma-guard.ts && npx vitest run scripts/qa/tenant-prisma-guard.test.ts",
-    "qa:migrations": "bash scripts/qa/test-migrations.sh"
+    "qa:migrations": "bash scripts/qa/test-migrations.sh",
+    "qa:backup-restore": "bash scripts/qa/test-backup-restore.sh"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

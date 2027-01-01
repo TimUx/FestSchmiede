@@ -62,7 +62,7 @@ pause_app_services_for_db_restore() {
 
 terminate_db_connections() {
   local container="$1"
-  local db="${POSTGRES_DB:-festschmiede}"
+  local db="${2:-${POSTGRES_DB:-festschmiede}}"
   local user="${POSTGRES_USER:-festschmiede}"
 
   docker exec "$container" psql -U "$user" -d postgres -v ON_ERROR_STOP=0 -c \
@@ -70,14 +70,65 @@ terminate_db_connections() {
     >/dev/null 2>&1 || true
 }
 
-recreate_target_database() {
+# Passt Dumps neuerer pg_dump-Versionen an den Server im Container an. Geändert wird nur der
+# Kopf vor dem ersten Objekt (und die Schlusszeile \unrestrict), nie die Daten.
+adapt_dump_for_server() {
   local container="$1"
+  local user="${POSTGRES_USER:-festschmiede}"
+  local version header='1,/^(CREATE|ALTER|DROP|COPY|INSERT) /'
+  local -a filter=(-e '')
+
+  version="$(docker exec "$container" psql -U "$user" -d postgres -tAc 'SHOW server_version_num')" || return 1
+  # transaction_timeout gibt es erst ab PostgreSQL 17.
+  if [[ "$version" -lt 170000 ]]; then
+    filter+=(-e "${header}{/^SET transaction_timeout = 0;\$/d;}")
+  fi
+  # Ältere psql-Versionen kennen \restrict/\unrestrict nicht.
+  if ! docker exec "$container" psql --help=commands | grep -F '\restrict' >/dev/null; then
+    filter+=(-e "${header}{/^\\\\restrict [A-Za-z0-9]+\$/d;}" -e '/^\\unrestrict [A-Za-z0-9]+$/d')
+  fi
+  LC_ALL=C sed -E "${filter[@]}"
+}
+
+# Spielt das Backup in eine Zwischendatenbank ein und ersetzt die Zieldatenbank erst nach Erfolg.
+# Schlägt etwas fehl, bleibt die Zieldatenbank unverändert.
+restore_dump_into_target_database() {
+  local container="$1" backup_file="$2"
   local db="${POSTGRES_DB:-festschmiede}"
   local user="${POSTGRES_USER:-festschmiede}"
+  # Feste Namen: Aus dem Zielnamen abgeleitete würde PostgreSQL bei 63 Bytes kürzen, womöglich auf den Zielnamen.
+  local new_db="festschmiede_restore_neu" old_db="festschmiede_restore_alt"
+  local tail_text
+  local -a admin=(docker exec "$container" psql -X -q -U "$user" -d postgres -v ON_ERROR_STOP=1)
 
-  terminate_db_connections "$container"
+  if [[ "$db" == "$new_db" || "$db" == "$old_db" ]]; then
+    echo "Fehler: Der Datenbankname '${db}' ist für die Wiederherstellung reserviert." >&2
+    return 1
+  fi
 
-  docker exec "$container" psql -U "$user" -d postgres -v ON_ERROR_STOP=1 \
-    -c "DROP DATABASE IF EXISTS \"${db}\";" \
-    -c "CREATE DATABASE \"${db}\" OWNER \"${user}\";"
+  tail_text="$(gunzip -c "$backup_file" | tail -n 20)" || return 1
+  if [[ "$tail_text" != *'-- PostgreSQL database dump complete'* ]]; then
+    echo "Fehler: Backup ist unvollständig (Endmarkierung von pg_dump fehlt)." >&2
+    return 1
+  fi
+
+  "${admin[@]}" -c "DROP DATABASE IF EXISTS \"${new_db}\";" \
+    -c "CREATE DATABASE \"${new_db}\" OWNER \"${user}\";" || return 1
+
+  if ! gunzip -c "$backup_file" | adapt_dump_for_server "$container" \
+    | docker exec -i "$container" psql -X -q -U "$user" -d "$new_db" -v ON_ERROR_STOP=1 >/dev/null; then
+    "${admin[@]}" -c "DROP DATABASE IF EXISTS \"${new_db}\";" || true
+    return 1
+  fi
+
+  "${admin[@]}" -c "DROP DATABASE IF EXISTS \"${old_db}\";" || return 1
+  terminate_db_connections "$container" "$db"
+  if ! "${admin[@]}" --single-transaction \
+    -c "ALTER DATABASE \"${db}\" RENAME TO \"${old_db}\";" \
+    -c "ALTER DATABASE \"${new_db}\" RENAME TO \"${db}\";"; then
+    "${admin[@]}" -c "DROP DATABASE IF EXISTS \"${new_db}\";" || true
+    return 1
+  fi
+  "${admin[@]}" -c "DROP DATABASE IF EXISTS \"${old_db}\";" \
+    || echo "Hinweis: Alte Datenbank '${old_db}' konnte nicht entfernt werden." >&2
 }

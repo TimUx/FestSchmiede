@@ -168,6 +168,9 @@ jobs:
           docker compose -f docker-compose.ci.yml -f docker-compose.ci.override.yml up -d --build
           npm run qa:wait
 
+      - name: Backup & restore tests (isolated PostgreSQL)
+        run: npm run qa:backup-restore
+
       - name: Seed QA data
         run: |
           npm ci --prefix backend

@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { config } from '../../config';
 import { AppError } from '../../middleware/errorHandler';
+import { logger } from '../../utils/logger';
 import type { AuditService } from '../AuditService';
 import {
   buildFullBackupFilename,
@@ -140,7 +141,13 @@ export class PlatformBackupService {
       const preRestorePath = resolveBackupFile(this.getBackupDir(), preRestoreName);
       const db = parseDatabaseUrl(config.databaseUrl);
       await createPgDumpGzip(preRestorePath, db);
-      await restorePgDumpGzip(filePath, db);
+      try {
+        await restorePgDumpGzip(filePath, db);
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : String(err);
+        logger.error('Wiederherstellung fehlgeschlagen', { filename, reason });
+        throw new AppError(422, `Wiederherstellung fehlgeschlagen, die Datenbank wurde nicht verändert. ${reason}`);
+      }
       await this.audit.log({
         action: 'platform.backup.full.restore',
         actorId,
@@ -148,7 +155,7 @@ export class PlatformBackupService {
       });
       return {
         strategy: 'full',
-        message: `Vollbackup wiederhergestellt. Sicherungskopie vor Restore: ${preRestoreName}`,
+        message: `Vollbackup wiederhergestellt. Sicherungskopie vor Restore: ${preRestoreName}. Stammt das Backup aus einer älteren Version, bitte das Backend neu starten.`,
       };
     }
 

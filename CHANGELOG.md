@@ -5,6 +5,11 @@ Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1
 
 ## Unveröffentlicht
 
+### Behoben
+
+- **Backup wiederherstellen:** Backups aus der Plattform-Verwaltung und die automatischen `pre-migrate-*`-Backups ließen sich nicht in das mitgelieferte PostgreSQL 16 zurückspielen. Neue Backups entstehen jetzt mit dem zur Serverversion passenden `pg_dump`, ältere Backups werden beim Wiederherstellen angepasst.
+- **Kein Datenverlust bei fehlgeschlagener Wiederherstellung:** `postgres-restore.sh` leerte die Datenbank, bevor das Backup eingespielt war. Jetzt wird sie erst nach erfolgreichem Einspielen ersetzt. Auch in der Plattform-Verwaltung bleibt die Datenbank bei einem Fehler unverändert, und die Ursache wird angezeigt. Unvollständige Backups werden abgelehnt.
+
 ### Sicherheit
 
 - **Docker-Images:** Die Basis-Images sind auf Node 22.24.0 und nginx 1.30.9 (Stable) angehoben, beim Bau werden zusätzlich die aktuellen Alpine-Sicherheitsupdates eingespielt. Behebbare kritische Lücken enthalten die Images damit nicht mehr.

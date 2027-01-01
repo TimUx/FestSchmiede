@@ -1,4 +1,4 @@
-FROM node:22.24.0-alpine3.25 AS builder
+FROM node:22.24.0-alpine3.24 AS builder
 
 WORKDIR /app
 
@@ -14,7 +14,7 @@ COPY modules ./modules/
 RUN npm run prisma:generate
 RUN npm run build
 
-FROM node:22.24.0-alpine3.25 AS runner
+FROM node:22.24.0-alpine3.24 AS runner
 
 WORKDIR /app
 
@@ -23,10 +23,12 @@ ENV MODULES_DIR=/app/modules
 ENV PLUGINS_DIR=/app/plugins
 
 # Seit dem Bau des Basis-Images erschienene Sicherheitsupdates einspielen.
-# PostgreSQL-Client bewusst fest auf Hauptversion 17, damit ein neues Alpine sie nicht unbemerkt ändert.
+# PostgreSQL-Clients für alle unterstützten Serverversionen: Ein Dump muss von pg_dump der Server-Hauptversion
+# stammen, sonst lässt er sich dort nicht zurückspielen. Alpine 3.25 enthält keinen Client für das mitgelieferte
+# PostgreSQL 16 mehr, deshalb bleibt es hier bei 3.24.
 # npm wird zur Laufzeit gebraucht (npx prisma, npm run seed); die Version im Basis-Image enthält bekannte Lücken.
 RUN apk upgrade --no-cache \
-  && apk add --no-cache postgresql17-client gzip \
+  && apk add --no-cache postgresql16-client postgresql17-client postgresql18-client gzip \
   && npm install -g npm@11.21.3 \
   && npm cache clean --force
 

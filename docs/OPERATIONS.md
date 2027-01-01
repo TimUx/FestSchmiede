@@ -219,6 +219,18 @@ curl -s http://localhost:3001/api/health
 
 **Restore einmal pro Jahr testen** — z. B. auf einem zweiten Rechner mit Kopie der `.env` und eines Backups.
 
+Das Backup wird zuerst in eine Zwischendatenbank eingespielt. Erst wenn das gelingt, ersetzt sie die aktuelle Datenbank; bei einem Fehler bleibt diese unverändert. Dafür muss vorübergehend genug Speicherplatz für beide frei sein.
+
+### Backups mit v2.7.7 oder älter wiederherstellen
+
+Bis v2.7.7 scheitern Backups aus der Plattform-Verwaltung (`full-*`, `pre-restore-*`) und `pre-migrate-*`-Backups an `transaction_timeout` oder `\restrict`. Das Skript `postgres-restore.sh` dieser Versionen **leert die Datenbank vorher**. Am besten zuerst aktualisieren. Geht das nicht, das Backup vor dem Einspielen anpassen:
+
+```bash
+gunzip -c backup.sql.gz | sed -E '/^SET transaction_timeout = 0;$/d; /^\\(un)?restrict /d' | gzip > backup-angepasst.sql.gz
+```
+
+Backups von `postgres-backup.sh` (`festschmiede-*.sql.gz`) sind nicht betroffen.
+
 Backup-Integrität ohne Datenbank zu überschreiben (Dry-Run):
 
 ```bash
