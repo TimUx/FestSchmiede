@@ -22,7 +22,7 @@ const CHECKOUT_EXPIRY_HOURS = 24;
  * API-Version, gegen die dieser Provider geschrieben und getestet ist.
  * Muss zur von `stripe` gepinnten Version passen (Typ `Stripe.LatestApiVersion`).
  */
-export const STRIPE_API_VERSION = '2026-11-18.endive' satisfies Stripe.LatestApiVersion;
+export const STRIPE_API_VERSION = '2026-12-16.endive' satisfies Stripe.LatestApiVersion;
 
 /**
  * Zahlungsarten, die im Stripe-Checkout angeboten werden dürfen.
