@@ -16,11 +16,11 @@ Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1
 - **Abholung (Eingabe):** Standardmäßig wird die Zifferntastatur von Tablet bzw. Smartphone genutzt, für Nachnamen per Schaltfläche auf Buchstaben umschaltbar. Das Zahlenfeld der App ist optional einblendbar (Auswahl wird je Gerät gemerkt). Der Hinweistext über dem Eingabefeld ist dezenter dargestellt.
 - **Öffentlicher Bestellstatus:** Gelöschte Bestellungen werden über WebSocket und Polling als nicht mehr vorhanden angezeigt. Die Realtime-API liefert bei einer nicht mehr vorhandenen Bestellung nun explizit `data: null` statt eines fehlenden `data`-Felds. Externe Clients müssen diesen Fall berücksichtigen.
 - **Zahlungsnachweise:** Bleiben beim endgültigen Löschen erhalten, ebenso gemeinsam genutzte Kunden-/Katalogdaten und Bestellnummernzähler. Das Löschen erstattet keine Zahlungen und beendet keine laufenden Onlinezahlungen; Zahlungsstatistiken bleiben davon unberührt.
-- **Abhängigkeiten:** u. a. helmet 9, stripe 23.3, nodemailer 10.6, Vite 8.4.5, React Router 7.18.8 und Playwright 1.66.
+- **Abhängigkeiten:** u. a. helmet 9, stripe 23.4 (API-Version `2026-12-16.endive`), nodemailer 11, TypeScript 7.1, ESLint 10.17, Vite 8.4.6, React Router 7.18.8 und Playwright 1.66. nodemailer 11 lehnt fehlerhafte Absenderadressen ab, statt sie zu reparieren.
 
 ### Behoben
 
-- **Sicherheit:** High-Befunde in `ws`, `mysql2` (über Prisma, nicht zur Laufzeit genutzt) und `js-yaml` (nur Entwicklungswerkzeuge) durch aktualisierte Abhängigkeiten behoben. nodemailer 10.6.7 schließt Lücken im Adressparser.
+- **Sicherheit:** High-Befunde in `ws`, `mysql2` (über Prisma, nicht zur Laufzeit genutzt) und `js-yaml` (nur Entwicklungswerkzeuge) durch aktualisierte Abhängigkeiten behoben. Das nodemailer-Update schließt Lücken im Adressparser.
 - **Bestellbestätigung per E-Mail:** Ist der Zahlungsstatus beim Klick auf den Bestätigungslink vorübergehend nicht lesbar, wird die Bestellung nicht mehr unbezahlt an die Küche freigegeben. Der Link bleibt gültig, Gäste können es erneut versuchen.
 - **Kasse:** Beim Wechsel der Veranstaltung wird neben dem Warenkorb auch der eingegebene Kundenname geleert.
 - **Installer:** Bootstrap, Installer, Compose-/Swarm-Images und `.env.example` verwenden wieder das aktuelle Release statt v2.5.6 als Standard. Bestehende Image-Tags in `.env` bleiben erhalten. `scripts/set-release-version.sh` setzt alle Stellen gemeinsam, ein Installer-Test prüft sie.
