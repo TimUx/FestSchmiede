@@ -95,6 +95,17 @@ for secret in db_password jwt_secret app_encryption_key platform_admin_password;
 done
 [[ $stack_secrets -eq 4 ]] && pass "stack template uses installer secrets" || fail "stack template uses installer secrets"
 
+# Backend braucht hinter dem mitgelieferten Traefik ein Netz nach außen (E-Mail, Zahlungen).
+if docker compose version >/dev/null 2>&1; then
+  prod_config=$(cd "$ROOT" && env -u COMPOSE_FILE POSTGRES_PASSWORD=x JWT_SECRET=x APP_ENCRYPTION_KEY=x ACME_EMAIL=a@example.test \
+    TRAEFIK_ROUTER_RULE='Host(`app.example.test`)' \
+    docker compose --env-file /dev/null -f docker-compose.yml -f docker-compose.prod.yml config backend 2>/dev/null) || prod_config=""
+  grep -qE '^      egress:' <<<"$prod_config" \
+    && pass "production backend has outbound network" || fail "production backend has outbound network"
+else
+  echo "  ○ production backend has outbound network (übersprungen, Docker Compose fehlt)"
+fi
+
 # Lokaler Modus erkennt Repository
 [[ -f "${ROOT}/installer/install.sh" ]] && pass "local installer exists" || fail "local installer exists"
 
