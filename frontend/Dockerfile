@@ -1,4 +1,4 @@
-FROM node:22.14.0-alpine3.21 AS builder
+FROM node:22.24.0-alpine3.25 AS builder
 
 WORKDIR /app
 
@@ -16,7 +16,10 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM nginx:1.27.4-alpine3.21 AS runner
+FROM nginx:1.30.9-alpine3.24 AS runner
+
+# Seit dem Bau des Basis-Images erschienene Sicherheitsupdates einspielen.
+RUN apk upgrade --no-cache
 
 ENV BACKEND_HOST=backend
 ENV BACKEND_PORT=3001

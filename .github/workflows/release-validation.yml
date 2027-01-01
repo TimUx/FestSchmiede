@@ -178,6 +178,8 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          # Laufzeit-Stage immer neu bauen, sonst kämen Sicherheitsupdates (apk upgrade) aus dem Cache.
+          no-cache-filters: runner
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
           build-args: |

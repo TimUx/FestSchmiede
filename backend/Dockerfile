@@ -1,4 +1,4 @@
-FROM node:22.14.0-alpine3.21 AS builder
+FROM node:22.24.0-alpine3.25 AS builder
 
 WORKDIR /app
 
@@ -14,7 +14,7 @@ COPY modules ./modules/
 RUN npm run prisma:generate
 RUN npm run build
 
-FROM node:22.14.0-alpine3.21 AS runner
+FROM node:22.24.0-alpine3.25 AS runner
 
 WORKDIR /app
 
@@ -22,7 +22,13 @@ ENV NODE_ENV=production
 ENV MODULES_DIR=/app/modules
 ENV PLUGINS_DIR=/app/plugins
 
-RUN apk add --no-cache postgresql-client gzip
+# Seit dem Bau des Basis-Images erschienene Sicherheitsupdates einspielen.
+# PostgreSQL-Client bewusst fest auf Hauptversion 17, damit ein neues Alpine sie nicht unbemerkt ändert.
+# npm wird zur Laufzeit gebraucht (npx prisma, npm run seed); die Version im Basis-Image enthält bekannte Lücken.
+RUN apk upgrade --no-cache \
+  && apk add --no-cache postgresql17-client gzip \
+  && npm install -g npm@11.21.3 \
+  && npm cache clean --force
 
 COPY package*.json ./
 COPY prisma.config.ts ./

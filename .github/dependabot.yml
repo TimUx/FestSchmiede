@@ -18,6 +18,27 @@ updates:
           - "@mui/*"
         update-types:
           - major
+  - package-ecosystem: docker
+    directory: /backend
+    schedule:
+      interval: weekly
+    ignore:
+      # Node-Hauptversion wird bewusst und zusammen mit der CI angehoben.
+      - dependency-name: node
+        update-types:
+          - version-update:semver-major
+  - package-ecosystem: docker
+    directory: /frontend
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: node
+        update-types:
+          - version-update:semver-major
+      # Ungerade nginx-Minor-Versionen sind Mainline; verwendet wird Stable.
+      - dependency-name: nginx
+        versions:
+          - 1.31.x
   - package-ecosystem: github-actions
     directory: /
     schedule:
