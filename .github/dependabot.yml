@@ -8,6 +8,15 @@ updates:
     directory: /backend
     schedule:
       interval: weekly
+    ignore:
+      # Prisma 8 ersetzt PrismaClient und Migrationen vollständig; der Umstieg wäre ein eigenes Vorhaben.
+      # Prisma 7 erhält bis 22.06.2028 Fehler- und Sicherheitsupdates.
+      - dependency-name: prisma
+        update-types:
+          - version-update:semver-major
+      - dependency-name: "@prisma/*"
+        update-types:
+          - version-update:semver-major
   - package-ecosystem: npm
     directory: /frontend
     schedule:
