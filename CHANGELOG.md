@@ -3,7 +3,7 @@
 Alle wesentlichen Aenderungen an **FestSchmiede** werden hier dokumentiert.
 Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
-## Unveröffentlicht
+## 2.7.8 - 2027-01-02
 
 ### Behoben
 
@@ -14,6 +14,10 @@ Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1
 
 - **Docker-Images:** Die Basis-Images sind auf Node 22.24.0 und nginx 1.30.9 (Stable) angehoben, beim Bau werden zusätzlich die aktuellen Alpine-Sicherheitsupdates eingespielt. Behebbare kritische Lücken enthalten die Images damit nicht mehr.
 - **Container-Scan:** Er läuft zusätzlich wöchentlich und schlägt bei behebbaren kritischen Lücken fehl. Dependabot überwacht jetzt auch die Basis-Images.
+
+### Upgrade
+
+- Keine Datenbank-Migration. Backups aus älteren Versionen bleiben verwendbar. `postgres-restore.sh` braucht beim Einspielen vorübergehend Platz für eine zweite Kopie der Datenbank.
 
 ## 2.7.7 - 2027-01-01
 
