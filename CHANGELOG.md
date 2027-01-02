@@ -3,6 +3,17 @@
 Alle wesentlichen Aenderungen an **FestSchmiede** werden hier dokumentiert.
 Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2.7.9 - 2027-01-02
+
+### Wartung
+
+- Keine funktionalen Änderungen. Aktualisiert sind nur Typdefinitionen für die Entwicklung; `@types/uuid` entfällt, weil `uuid` eigene Typen mitbringt.
+- Dependabot schlägt keine neuen Prisma-Hauptversionen mehr vor. FestSchmiede bleibt vorerst bei Prisma 7.
+
+### Upgrade
+
+- Keine Datenbank-Migration.
+
 ## 2.7.8 - 2027-01-02
 
 ### Behoben
